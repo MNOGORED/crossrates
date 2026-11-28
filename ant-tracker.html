@@ -44,6 +44,7 @@
   dt { color: var(--muted); } dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
   label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  input[type="date"] { min-height: 36px; }
   input { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px;
     padding: 7px 9px; font: 14px var(--mono); }
   .pnl { font: 600 24px var(--mono); margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
@@ -60,6 +61,15 @@
   td:first-child { font-family: var(--sans); font-size: 14px; font-weight: 600; }
   .note { color: var(--muted); font-size: 12px; margin-top: 14px; max-width: 80ch; }
   .err { color: var(--down); }
+  .lotscard { margin-bottom: 14px; }
+  .lotform { display: grid; grid-template-columns: 1.2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font: 600 14px var(--sans); cursor: pointer; }
+  button.x { background: transparent; color: var(--muted); padding: 2px 8px; font-size: 18px; line-height: 1; }
+  .lotlist { margin-top: 10px; display: grid; gap: 8px; }
+  .lot { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .lot .l1 { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .lot .l2 { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 13px var(--mono); color: var(--muted); margin-top: 4px; }
+  .lot .l2 b { color: var(--fg); font-weight: 600; }
   .hint { color: var(--muted); font-size: 12px; margin: 4px 0 2px; }
   html { -webkit-text-size-adjust: 100%; }
   @media (max-width: 640px) {
@@ -70,6 +80,9 @@
     .price { font-size: 34px; }
     .pnl { font-size: 20px; }
     input { font-size: 16px; }
+    .lotform { grid-template-columns: 1fr 1fr; }
+    .lotform > div:first-child { grid-column: 1 / -1; }
+    .lotform button { grid-column: 1 / -1; padding: 12px; }
     svg { height: 96px; }
     .wrap { overflow: visible; background: none; border: 0; border-radius: 0; }
     table, tbody { display: block; min-width: 0; width: 100%; }
@@ -106,19 +119,27 @@
 
     <section class="card">
       <h2>Моя позиция</h2>
-      <div class="inputs">
-        <div><label for="tokens">Токенов ANT</label><input id="tokens" inputmode="decimal" autocomplete="off" placeholder="например 2.5"></div>
-        <div><label for="invested">Вложено, USD</label><input id="invested" inputmode="decimal" autocomplete="off" placeholder="например 200"></div>
-      </div>
-      <div class="hint">Введите свои данные: они сохраняются только на этом устройстве и никому не видны.</div>
       <div class="pnl" id="pnl">—</div>
       <dl>
         <dt>Стоимость позиции</dt><dd id="value">—</dd>
         <dt>Средняя цена входа</dt><dd id="entry">—</dd>
         <dt>Стоимость в BTC</dt><dd id="valBtc">—</dd>
+        <dt>Срок держания</dt><dd id="held">—</dd>
       </dl>
     </section>
   </div>
+
+  <section class="card lotscard">
+    <h2>Мои покупки</h2>
+    <div class="lotform">
+      <div><label for="ldate">Дата покупки</label><input id="ldate" type="date"></div>
+      <div><label for="lusd">Сумма, USD</label><input id="lusd" inputmode="decimal" autocomplete="off" placeholder="100"></div>
+      <div><label for="ltok">Получено токенов</label><input id="ltok" inputmode="decimal" autocomplete="off" placeholder="1.30686"></div>
+      <button id="ladd" type="button">Добавить</button>
+    </div>
+    <div class="hint" id="lmsg">Покупки хранятся только на этом устройстве и никому не видны.</div>
+    <div class="lotlist" id="lots"></div>
+  </section>
 
   <section class="card chartbox">
     <h2>Цена ANT за этот сеанс</h2>
@@ -163,11 +184,26 @@
   // ---------- storage (optional) ----------
   function load(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
-  $("tokens").value = load("ant_tokens", "");
-  $("invested").value = load("ant_invested", "");
-  function num(el) { var v = parseFloat(String(el.value).replace(",", ".")); return isFinite(v) && v >= 0 ? v : null; }
-  ["tokens", "invested"].forEach(function (id) {
-    $(id).addEventListener("input", function () { save("ant_" + id, $(id).value); render(); });
+  var lots = [];
+  try { lots = JSON.parse(load("ant_lots", "[]")); if (!Array.isArray(lots)) lots = []; } catch (e) { lots = []; }
+  lots = lots.filter(function (l) { return l && isFinite(l.usd) && isFinite(l.tok) && l.tok > 0; });
+  function saveLots() { save("ant_lots", JSON.stringify(lots)); }
+  function sums() {
+    var u = 0, t = 0; lots.forEach(function (l) { u += l.usd; t += l.tok; });
+    return { inv: u, tk: t, n: lots.length };
+  }
+  function fmtDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? m[3] + "." + m[2] + "." + m[1] : "без даты"; }
+  function parseNum(v) { var x = parseFloat(String(v).replace(",", ".")); return isFinite(x) && x > 0 ? x : null; }
+  $("ladd").addEventListener("click", function () {
+    var d = $("ldate").value, u = parseNum($("lusd").value), t = parseNum($("ltok").value), msg = $("lmsg");
+    if (!d) { msg.textContent = "Укажите дату покупки."; return; }
+    if (u == null || t == null) { msg.textContent = "Сумма и число токенов должны быть больше нуля."; return; }
+    lots.push({ d: d, usd: u, tok: t });
+    lots.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    saveLots();
+    $("lusd").value = ""; $("ltok").value = "";
+    msg.textContent = "Покупки хранятся только на этом устройстве и никому не видны.";
+    render();
   });
 
   // ---------- format ----------
@@ -197,13 +233,37 @@
     $("rows").appendChild(tr);
   });
 
+  function renderLots(p) {
+    var box = $("lots"); box.textContent = "";
+    lots.forEach(function (l, i) {
+      var row = document.createElement("div"); row.className = "lot";
+      var l1 = document.createElement("div"); l1.className = "l1";
+      var dt = document.createElement("span"); dt.textContent = fmtDate(l.d);
+      var del = document.createElement("button"); del.type = "button"; del.className = "x"; del.textContent = "×"; del.setAttribute("aria-label", "Удалить покупку");
+      del.addEventListener("click", function () { lots.splice(i, 1); saveLots(); render(); });
+      l1.appendChild(dt); l1.appendChild(del);
+      var l2 = document.createElement("div"); l2.className = "l2";
+      function span(txt, b) { var s2 = document.createElement("span"); if (b) { var bb = document.createElement("b"); bb.textContent = b; s2.appendChild(bb); s2.appendChild(document.createTextNode(txt)); } else s2.textContent = txt; return s2; }
+      l2.appendChild(span(" USD", usd(l.usd, 2)));
+      l2.appendChild(span(" ANT", l.tok.toString()));
+      l2.appendChild(span("", "вход " + usd(l.usd / l.tok, 2)));
+      if (p != null) {
+        var pv = p * l.tok - l.usd;
+        var r = span(" " + sgn(pv, 2, " USD"), sgn((p * l.tok / l.usd - 1) * 100, 2, "%"));
+        r.className = pv >= 0 ? "up" : "down"; r.firstChild.style.color = "inherit";
+        l2.appendChild(r);
+      }
+      row.appendChild(l1); row.appendChild(l2); box.appendChild(row);
+    });
+  }
+
   function render() {
     var a = px.ANT, p = a ? a.price : null;
     // hero
     $("price").firstChild.nodeValue = p == null ? "—" : usd(p, 2);
     setText("chg", a && a.chg != null ? sgn(a.chg, 2, "% за 24ч") : "—", a ? a.chg : null);
     setText("vsIpo", p == null ? "—" : sgn((p / IPO - 1) * 100, 2, "%") + " (" + sgn(p - IPO, 2) + " USD)", p == null ? null : p - IPO);
-    var tk = num($("tokens")), inv = num($("invested"));
+    var S = sums(); var tk = S.n ? S.tk : null, inv = S.n ? S.inv : null;
     var entry = (tk && inv != null) ? inv / tk : null;
     setText("entry", entry == null ? "—" : usd(entry, 2) + " USD");
     setText("vsEntry", (p == null || entry == null) ? "—" : sgn((p / entry - 1) * 100, 2, "%") + " (" + sgn(p - entry, 2) + " USD)", (p == null || entry == null) ? null : p - entry);
@@ -214,6 +274,12 @@
     setText("pnl", pnl == null ? "—" : sgn(pnl, 2, " USD") + (inv ? "  (" + sgn(pnl / inv * 100, 2, "%") + ")" : ""), pnl);
     var btc = px.BTC ? px.BTC.price : null;
     setText("valBtc", (val != null && btc) ? (val / btc).toPrecision(4) + " BTC" : "—");
+    // holding period
+    if (S.n && lots[0].d) {
+      var days = Math.max(0, Math.floor((Date.now() - new Date(lots[0].d + "T00:00:00").getTime()) / 86400000));
+      setText("held", days + " дн. (с " + fmtDate(lots[0].d) + ")");
+    } else setText("held", "—");
+    renderLots(p);
     // cross table
     OTHERS.forEach(function (o) {
       var tr = $("r-" + o.id), q = px[o.id], c = tr.children;
