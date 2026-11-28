@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ANT">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1116">
+<title>Трекер ANT</title>
+<style>
+  /* Layout: price hero + position card on top, cross-rate table below, session chart between. */
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --fg: #14181f; --muted: #5d6675; --line: #dde1e8;
+    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --warn: #9a6200; --ref: #8a93a3;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e1116; --panel: #161b22; --fg: #e6e9ef; --muted: #8b95a5; --line: #262d38;
+      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-left, 0px)) 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  h2 { font-size: 12px; margin: 0 0 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .status { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--up); } .dot.bad { background: var(--down); } .dot.wait { background: var(--warn); }
+  .chip .t { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .price { font: 600 40px/1.1 var(--mono); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .price small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .chg { font: 600 15px var(--mono); }
+  .up { color: var(--up); } .down { color: var(--down); }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 14px; margin: 12px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  input { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px;
+    padding: 7px 9px; font: 14px var(--mono); }
+  .pnl { font: 600 24px var(--mono); margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
+  .chartbox { margin-bottom: 14px; }
+  svg { display: block; width: 100%; height: 110px; }
+  .ch-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 12px; font-family: var(--mono); margin-top: 6px; }
+  .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 640px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  td { font-family: var(--mono); font-size: 13px; }
+  td:first-child { font-family: var(--sans); font-size: 14px; font-weight: 600; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 14px; max-width: 80ch; }
+  .err { color: var(--down); }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 2px; }
+  html { -webkit-text-size-adjust: 100%; }
+  @media (max-width: 640px) {
+    main { padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(32px, env(safe-area-inset-bottom, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+    h1 { font-size: 19px; }
+    .sub { font-size: 13px; }
+    .chip { font-size: 12px; flex-wrap: wrap; width: 100%; }
+    .price { font-size: 34px; }
+    .pnl { font-size: 20px; }
+    input { font-size: 16px; }
+    svg { height: 96px; }
+    .wrap { overflow: visible; background: none; border: 0; border-radius: 0; }
+    table, tbody { display: block; min-width: 0; width: 100%; }
+    thead { display: none; }
+    tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "pair pair chg" "r inv px";
+      gap: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
+    td { display: block; border: 0; padding: 0; text-align: left; white-space: normal; font-size: 14px; }
+    td[data-c="pair"] { grid-area: pair; font-size: 16px; }
+    td[data-c="chg"] { grid-area: chg; text-align: right; font-size: 14px; font-weight: 600; }
+    td[data-c="r"] { grid-area: r; } td[data-c="inv"] { grid-area: inv; } td[data-c="px"] { grid-area: px; }
+    td[data-label]::before { content: attr(data-label); display: block; font: 11px var(--sans); color: var(--muted); letter-spacing: .02em; margin-bottom: 1px; }
+    .note { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>Трекер ANT</h1>
+  <p class="sub">Цена ANTx (Anthropic xStock, Jupiter) и кросс-курсы к крипте, золоту и SPCX. Данные обновляются сами.</p>
+
+  <div class="status" id="status"></div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>ANT сейчас</h2>
+      <div class="price" id="price">—<small>USD</small></div>
+      <div class="chg" id="chg">—</div>
+      <dl>
+        <dt>К цене размещения $83</dt><dd id="vsIpo">—</dd>
+        <dt>К средней цене входа</dt><dd id="vsEntry">—</dd>
+        <dt>Максимум / минимум за сеанс</dt><dd id="hilo">—</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Моя позиция</h2>
+      <div class="inputs">
+        <div><label for="tokens">Токенов ANT</label><input id="tokens" inputmode="decimal" autocomplete="off" placeholder="например 2.5"></div>
+        <div><label for="invested">Вложено, USD</label><input id="invested" inputmode="decimal" autocomplete="off" placeholder="например 200"></div>
+      </div>
+      <div class="hint">Введите свои данные: они сохраняются только на этом устройстве и никому не видны.</div>
+      <div class="pnl" id="pnl">—</div>
+      <dl>
+        <dt>Стоимость позиции</dt><dd id="value">—</dd>
+        <dt>Средняя цена входа</dt><dd id="entry">—</dd>
+        <dt>Стоимость в BTC</dt><dd id="valBtc">—</dd>
+      </dl>
+    </section>
+  </div>
+
+  <section class="card chartbox">
+    <h2>Цена ANT за этот сеанс</h2>
+    <svg id="spark" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="График цены ANT за сеанс"></svg>
+    <div class="ch-meta" id="chmeta"></div>
+  </section>
+
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr><th>Пара</th><th>1 ANT =</th><th>1 актив = ANT</th><th>Цена актива, USD</th><th>Изм. пары за 24ч</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <p class="note">Позиция хранится только на этом устройстве, в самой странице ваших данных нет. Изменение пары за 24ч приближённое: считается из суточных изменений цен, окна у Binance и Jupiter могут не совпадать. ANTx торгуется с небольшой ликвидностью и высокой концентрацией держателей. Это токен на Solana, а не котировка Nasdaq.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var IPO = 83;
+  var ANT_MINT = "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL";
+  var SPCX_MINT = "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8";
+  var OTHERS = [
+    { id: "BTC",  src: "b", sym: "BTCUSDT" },
+    { id: "ETH",  src: "b", sym: "ETHUSDT" },
+    { id: "SOL",  src: "b", sym: "SOLUSDT" },
+    { id: "LINK", src: "b", sym: "LINKUSDT" },
+    { id: "HYPE", src: "b", sym: "HYPEUSDT" },
+    { id: "NEAR", src: "b", sym: "NEARUSDT" },
+    { id: "XAUT", src: "b", sym: "XAUTUSDT" },
+    { id: "SPCX", src: "j", mint: SPCX_MINT }
+  ];
+  var px = {};   // id -> {price, chg}
+  var src = { b: { label: "Binance", mode: "ожидание", ok: null, t: null, err: "" },
+              j: { label: "Jupiter", mode: "ожидание", ok: null, t: null, err: "" } };
+  var hist = []; // ANT session points {t, p}
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- storage (optional) ----------
+  function load(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  $("tokens").value = load("ant_tokens", "");
+  $("invested").value = load("ant_invested", "");
+  function num(el) { var v = parseFloat(String(el.value).replace(",", ".")); return isFinite(v) && v >= 0 ? v : null; }
+  ["tokens", "invested"].forEach(function (id) {
+    $(id).addEventListener("input", function () { save("ant_" + id, $(id).value); render(); });
+  });
+
+  // ---------- format ----------
+  function usd(x, d) { return x == null || !isFinite(x) ? "—" : x.toLocaleString("en-US", { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); }
+  function sgn(x, d, suf) { if (x == null || !isFinite(x)) return "—"; return (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d) + (suf || ""); }
+  function ratio(x) {
+    if (x == null || !isFinite(x)) return "—";
+    if (x >= 1000) return x.toFixed(1);
+    if (x >= 100) return x.toFixed(2);
+    if (x >= 1) return x.toFixed(3);
+    if (x >= 0.01) return x.toFixed(4);
+    return x.toPrecision(3);
+  }
+  function hms(ts) { return ts ? new Date(ts).toLocaleTimeString("ru-RU", { hour12: false }) : "—"; }
+  function cls(el, x) { el.className = (el.className || "").replace(/\b(up|down)\b/g, "").trim() + (x == null ? "" : (x >= 0 ? " up" : " down")); }
+  function setText(id, t, signed) { var el = $(id); if (el.textContent !== t) el.textContent = t; if (signed !== undefined) cls(el, signed); }
+
+  // ---------- rows ----------
+  var CN = ["pair", "r", "inv", "px", "chg"];
+  var CL = ["", "1 ANT =", "1 актив = ANT", "Цена актива, USD", ""];
+  OTHERS.forEach(function (o) {
+    var tr = document.createElement("tr"); tr.id = "r-" + o.id;
+    for (var i = 0; i < 5; i++) {
+      var td = document.createElement("td"); td.dataset.c = CN[i]; if (CL[i]) td.dataset.label = CL[i];
+      td.textContent = i === 0 ? "ANT / " + o.id : "—"; tr.appendChild(td);
+    }
+    $("rows").appendChild(tr);
+  });
+
+  function render() {
+    var a = px.ANT, p = a ? a.price : null;
+    // hero
+    $("price").firstChild.nodeValue = p == null ? "—" : usd(p, 2);
+    setText("chg", a && a.chg != null ? sgn(a.chg, 2, "% за 24ч") : "—", a ? a.chg : null);
+    setText("vsIpo", p == null ? "—" : sgn((p / IPO - 1) * 100, 2, "%") + " (" + sgn(p - IPO, 2) + " USD)", p == null ? null : p - IPO);
+    var tk = num($("tokens")), inv = num($("invested"));
+    var entry = (tk && inv != null) ? inv / tk : null;
+    setText("entry", entry == null ? "—" : usd(entry, 2) + " USD");
+    setText("vsEntry", (p == null || entry == null) ? "—" : sgn((p / entry - 1) * 100, 2, "%") + " (" + sgn(p - entry, 2) + " USD)", (p == null || entry == null) ? null : p - entry);
+    // position
+    var val = (p != null && tk != null) ? p * tk : null;
+    var pnl = (val != null && inv != null) ? val - inv : null;
+    setText("value", val == null ? "—" : usd(val, 2) + " USD");
+    setText("pnl", pnl == null ? "—" : sgn(pnl, 2, " USD") + (inv ? "  (" + sgn(pnl / inv * 100, 2, "%") + ")" : ""), pnl);
+    var btc = px.BTC ? px.BTC.price : null;
+    setText("valBtc", (val != null && btc) ? (val / btc).toPrecision(4) + " BTC" : "—");
+    // cross table
+    OTHERS.forEach(function (o) {
+      var tr = $("r-" + o.id), q = px[o.id], c = tr.children;
+      var r = (p != null && q) ? p / q.price : null;
+      var inv2 = (p != null && q) ? q.price / p : null;
+      var pc = (a && a.chg != null && q && q.chg != null) ? ((1 + a.chg / 100) / (1 + q.chg / 100) - 1) * 100 : null;
+      c[1].textContent = ratio(r);
+      c[2].textContent = ratio(inv2);
+      c[3].textContent = q ? usd(q.price, q.price >= 1000 ? 2 : 3) : "—";
+      c[4].textContent = sgn(pc, 2, "%");
+      c[4].className = pc == null ? "" : (pc >= 0 ? "up" : "down");
+    });
+    renderStatus();
+  }
+
+  // ---------- sparkline ----------
+  function drawSpark() {
+    var svg = $("spark"), NS = "http://www.w3.org/2000/svg";
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    if (hist.length < 2) { $("chmeta").textContent = "Накопление данных…"; return; }
+    var pts = hist.slice(-400), W = 600, H = 110, pad = 8;
+    var min = Math.min.apply(null, pts.map(function (d) { return d.p; }));
+    var max = Math.max.apply(null, pts.map(function (d) { return d.p; }));
+    // reference lines to include: IPO price if near range
+    var lo = Math.min(min, IPO), hi = Math.max(max, IPO);
+    if (hi - lo > (max - min) * 6) { lo = min; hi = max; }
+    if (hi === lo) { hi += 0.5; lo -= 0.5; }
+    var t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+    function X(t) { return pad + (t - t0) / Math.max(1, t1 - t0) * (W - 2 * pad); }
+    function Y(v) { return H - pad - (v - lo) / (hi - lo) * (H - 2 * pad); }
+    if (IPO >= lo && IPO <= hi) {
+      var l = document.createElementNS(NS, "line");
+      l.setAttribute("x1", pad); l.setAttribute("x2", W - pad); l.setAttribute("y1", Y(IPO)); l.setAttribute("y2", Y(IPO));
+      l.setAttribute("stroke", "var(--ref)"); l.setAttribute("stroke-dasharray", "4 4"); l.setAttribute("stroke-width", "1");
+      l.setAttribute("vector-effect", "non-scaling-stroke"); svg.appendChild(l);
+    }
+    var d = pts.map(function (q, i) { return (i ? "L" : "M") + X(q.t).toFixed(1) + " " + Y(q.p).toFixed(1); }).join(" ");
+    var path = document.createElementNS(NS, "path");
+    path.setAttribute("d", d); path.setAttribute("fill", "none"); path.setAttribute("stroke", "var(--accent)");
+    path.setAttribute("stroke-width", "2"); path.setAttribute("vector-effect", "non-scaling-stroke");
+    path.setAttribute("stroke-linejoin", "round"); svg.appendChild(path);
+    var last = pts[pts.length - 1];
+    var c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", X(last.t)); c.setAttribute("cy", Y(last.p)); c.setAttribute("r", "3.5"); c.setAttribute("fill", "var(--accent)");
+    svg.appendChild(c);
+    var m = $("chmeta"); m.textContent = "";
+    [["начало " + hms(pts[0].t), ""], ["старт " + usd(pts[0].p, 2), ""], ["макс " + usd(max, 2), ""], ["мин " + usd(min, 2), ""],
+     ["изм. " + sgn((last.p / pts[0].p - 1) * 100, 2, "%"), ""], ["пунктир: цена размещения $83", ""]].forEach(function (x) {
+      var s = document.createElement("span"); s.textContent = x[0]; m.appendChild(s);
+    });
+    setText("hilo", usd(max, 2) + " / " + usd(min, 2));
+  }
+
+  function renderStatus() {
+    var box = $("status"); box.textContent = "";
+    ["b", "j"].forEach(function (k) {
+      var s = src[k], stale = s.t && Date.now() - s.t > 20000;
+      var chip = document.createElement("div"); chip.className = "chip";
+      var dot = document.createElement("span"); dot.className = "dot " + (s.ok === null ? "wait" : (s.ok && !stale ? "ok" : "bad"));
+      var b = document.createElement("b"); b.textContent = s.label;
+      var m = document.createElement("span"); m.textContent = s.mode;
+      var t = document.createElement("span"); t.className = "t"; t.textContent = s.t ? "обновлено " + hms(s.t) : "нет данных";
+      chip.appendChild(dot); chip.appendChild(b); chip.appendChild(m); chip.appendChild(t);
+      if (s.err) { var e = document.createElement("span"); e.className = "err"; e.textContent = "(" + s.err + ")"; chip.appendChild(e); }
+      if (stale) { var w = document.createElement("span"); w.className = "err"; w.textContent = "данные устарели"; chip.appendChild(w); }
+      box.appendChild(chip);
+    });
+  }
+
+  // ---------- Binance (REST every 3 s, fallback hosts) ----------
+  var BH = ["https://data-api.binance.vision", "https://api.binance.com", "https://api1.binance.com"];
+  var bSyms = OTHERS.filter(function (o) { return o.src === "b"; });
+  var bBy = {}; bSyms.forEach(function (o) { bBy[o.sym] = o; });
+  function bPoll(i) {
+    i = i || 0;
+    var q = encodeURIComponent(JSON.stringify(bSyms.map(function (o) { return o.sym; })));
+    fetch(BH[i] + "/api/v3/ticker/24hr?symbols=" + q)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (arr) {
+        arr.forEach(function (o) {
+          var a = bBy[o.symbol], pr = parseFloat(o.lastPrice);
+          if (a && isFinite(pr)) px[a.id] = { price: pr, chg: parseFloat(o.priceChangePercent) };
+        });
+        src.b.ok = true; src.b.t = Date.now(); src.b.err = ""; src.b.mode = "каждые 3 с (" + BH[i].replace("https://", "") + ")"; render();
+      })
+      .catch(function (e) {
+        if (i + 1 < BH.length) return bPoll(i + 1);
+        src.b.ok = false; src.b.mode = "ошибка запроса"; src.b.err = String((e && e.message) || e); render();
+      });
+  }
+  bPoll(); setInterval(function () { bPoll(); }, 3000);
+
+  // ---------- Jupiter (every 5 s) ----------
+  function jPoll() {
+    fetch("https://lite-api.jup.ag/price/v3?ids=" + ANT_MINT + "," + SPCX_MINT)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (o) {
+        var a = o[ANT_MINT], s = o[SPCX_MINT];
+        if (a && typeof a.usdPrice === "number") {
+          px.ANT = { price: a.usdPrice, chg: typeof a.priceChange24h === "number" ? a.priceChange24h : null };
+          hist.push({ t: Date.now(), p: a.usdPrice }); if (hist.length > 2000) hist.shift();
+        }
+        if (s && typeof s.usdPrice === "number") px.SPCX = { price: s.usdPrice, chg: typeof s.priceChange24h === "number" ? s.priceChange24h : null };
+        src.j.ok = true; src.j.t = Date.now(); src.j.err = ""; src.j.mode = "каждые 5 с"; render(); drawSpark();
+      })
+      .catch(function (e) { src.j.ok = false; src.j.mode = "ошибка запроса"; src.j.err = String((e && e.message) || e); render(); });
+  }
+  jPoll(); setInterval(jPoll, 5000);
+  setInterval(renderStatus, 1000);
+  render(); drawSpark();
+})();
+</script>
+</body>
+</html>
