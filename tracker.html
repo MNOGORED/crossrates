@@ -13,13 +13,13 @@
   /* Layout: price hero + position card on top, cross-rate table below, session chart between. */
   :root {
     --bg: #f4f5f7; --panel: #ffffff; --fg: #14181f; --muted: #5d6675; --line: #dde1e8;
-    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --warn: #9a6200; --ref: #8a93a3;
+    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --nv: #d9730d; --warn: #9a6200; --ref: #8a93a3;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0e1116; --panel: #161b22; --fg: #e6e9ef; --muted: #8b95a5; --line: #262d38;
-      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
+      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --nv: #ffa94d; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
@@ -102,7 +102,7 @@
 <body>
 <main>
   <h1>Трекер</h1>
-  <p class="sub">Цена ANTx (Anthropic xStock, Jupiter) и кросс-курсы к крипте, золоту, SPCX и NVDA. Данные обновляются сами.</p>
+  <p class="sub">Цена ANTx и NVDAx (Anthropic xStock, Jupiter)</p>
 
   <div class="status" id="status"></div>
 
@@ -166,21 +166,12 @@
   </section>
 
   <section class="card chartbox">
-    <h2>Цена ANT за этот сеанс</h2>
-    <svg id="spark" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="График цены ANT за сеанс"></svg>
+    <h2>ANTx и NVDAx за этот сеанс, % от старта</h2>
+    <svg id="spark" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="График ANTx и NVDAx за сеанс"></svg>
     <div class="ch-meta" id="chmeta"></div>
   </section>
 
-  <div class="wrap">
-    <table>
-      <thead>
-        <tr><th>Пара</th><th>1 ANT =</th><th>1 актив = ANT</th><th>Цена актива, USD</th><th>Изм. пары за 24ч</th></tr>
-      </thead>
-      <tbody id="rows"></tbody>
-    </table>
-  </div>
-
-  <p class="note">Позиция хранится только на этом устройстве, в самой странице ваших данных нет. Изменение пары за 24ч приближённое: считается из суточных изменений цен, окна у Binance и Jupiter могут не совпадать. ANTx торгуется с небольшой ликвидностью и высокой концентрацией держателей. Это токен на Solana, а не котировка Nasdaq.</p>
+  <p class="note">Позиция хранится только на этом устройстве, в самой странице ваших данных нет. ANTx торгуется с небольшой ликвидностью и высокой концентрацией держателей. Это токен на Solana, а не котировка Nasdaq.</p>
 </main>
 
 <script>
@@ -188,23 +179,12 @@
   "use strict";
   var IPO = 83;
   var ANT_MINT = "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL";
-  var SPCX_MINT = "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8";
   var NVDA_MINT = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
-  var OTHERS = [
-    { id: "BTC",  src: "b", sym: "BTCUSDT" },
-    { id: "ETH",  src: "b", sym: "ETHUSDT" },
-    { id: "SOL",  src: "b", sym: "SOLUSDT" },
-    { id: "LINK", src: "b", sym: "LINKUSDT" },
-    { id: "HYPE", src: "b", sym: "HYPEUSDT" },
-    { id: "NEAR", src: "b", sym: "NEARUSDT" },
-    { id: "XAUT", src: "b", sym: "XAUTUSDT" },
-    { id: "SPCX", src: "j", mint: SPCX_MINT },
-    { id: "NVDA", src: "j", mint: NVDA_MINT }
-  ];
+  var OTHERS = [{ id: "BTC", src: "b", sym: "BTCUSDT" }]; // BTC нужен для «Стоимость в BTC»
   var px = {};   // id -> {price, chg}
   var src = { b: { label: "Binance", mode: "ожидание", ok: null, t: null, err: "" },
               j: { label: "Jupiter", mode: "ожидание", ok: null, t: null, err: "" } };
-  var hist = []; // ANT session points {t, p}
+  var hist = [], histN = []; // session points {t, p} for ANT and NVDA
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------- storage (optional) ----------
@@ -248,18 +228,6 @@
   function hms(ts) { return ts ? new Date(ts).toLocaleTimeString("ru-RU", { hour12: false }) : "—"; }
   function cls(el, x) { el.className = (el.className || "").replace(/\b(up|down)\b/g, "").trim() + (x == null ? "" : (x >= 0 ? " up" : " down")); }
   function setText(id, t, signed) { var el = $(id); if (el.textContent !== t) el.textContent = t; if (signed !== undefined) cls(el, signed); }
-
-  // ---------- rows ----------
-  var CN = ["pair", "r", "inv", "px", "chg"];
-  var CL = ["", "1 ANT =", "1 актив = ANT", "Цена актива, USD", ""];
-  OTHERS.forEach(function (o) {
-    var tr = document.createElement("tr"); tr.id = "r-" + o.id;
-    for (var i = 0; i < 5; i++) {
-      var td = document.createElement("td"); td.dataset.c = CN[i]; if (CL[i]) td.dataset.label = CL[i];
-      td.textContent = i === 0 ? "ANT / " + o.id : "—"; tr.appendChild(td);
-    }
-    $("rows").appendChild(tr);
-  });
 
   function renderLots(p) {
     var box = $("lots"); box.textContent = "";
@@ -316,18 +284,6 @@
     setText("n_chg", nq && nq.chg != null ? sgn(nq.chg, 2, "% за 24ч") : "—", nq ? nq.chg : null);
     fillPos("NVDA", np, "n_", btc);
     renderLots(p);
-    // cross table
-    OTHERS.forEach(function (o) {
-      var tr = $("r-" + o.id), q = px[o.id], c = tr.children;
-      var r = (p != null && q) ? p / q.price : null;
-      var inv2 = (p != null && q) ? q.price / p : null;
-      var pc = (a && a.chg != null && q && q.chg != null) ? ((1 + a.chg / 100) / (1 + q.chg / 100) - 1) * 100 : null;
-      c[1].textContent = ratio(r);
-      c[2].textContent = ratio(inv2);
-      c[3].textContent = q ? usd(q.price, q.price >= 1000 ? 2 : 3) : "—";
-      c[4].textContent = sgn(pc, 2, "%");
-      c[4].className = pc == null ? "" : (pc >= 0 ? "up" : "down");
-    });
     renderStatus();
   }
 
@@ -335,38 +291,40 @@
   function drawSpark() {
     var svg = $("spark"), NS = "http://www.w3.org/2000/svg";
     while (svg.firstChild) svg.removeChild(svg.firstChild);
-    if (hist.length < 2) { $("chmeta").textContent = "Накопление данных…"; return; }
-    var pts = hist.slice(-400), W = 600, H = 110, pad = 8;
-    var min = Math.min.apply(null, pts.map(function (d) { return d.p; }));
-    var max = Math.max.apply(null, pts.map(function (d) { return d.p; }));
-    // reference lines to include: IPO price if near range
-    var lo = Math.min(min, IPO), hi = Math.max(max, IPO);
-    if (hi - lo > (max - min) * 6) { lo = min; hi = max; }
-    if (hi === lo) { hi += 0.5; lo -= 0.5; }
-    var t0 = pts[0].t, t1 = pts[pts.length - 1].t || t0 + 1;
+    var m = $("chmeta"); m.textContent = "";
+    var series = [["ANTx", hist.slice(-400), "var(--accent)"], ["NVDAx", histN.slice(-400), "var(--nv)"]]
+      .filter(function (x) { return x[1].length >= 2; });
+    if (!series.length) { m.textContent = "Накопление данных…"; return; }
+    var W = 600, H = 110, pad = 8, lo = 0, hi = 0, t0 = Infinity, t1 = 0;
+    series.forEach(function (x) {
+      var base = x[1][0].p;
+      x[1].forEach(function (q) { q.c = (q.p / base - 1) * 100; lo = Math.min(lo, q.c); hi = Math.max(hi, q.c); });
+      t0 = Math.min(t0, x[1][0].t); t1 = Math.max(t1, x[1][x[1].length - 1].t);
+    });
+    if (hi - lo < 0.1) { hi += 0.05; lo -= 0.05; }
     function X(t) { return pad + (t - t0) / Math.max(1, t1 - t0) * (W - 2 * pad); }
     function Y(v) { return H - pad - (v - lo) / (hi - lo) * (H - 2 * pad); }
-    if (IPO >= lo && IPO <= hi) {
-      var l = document.createElementNS(NS, "line");
-      l.setAttribute("x1", pad); l.setAttribute("x2", W - pad); l.setAttribute("y1", Y(IPO)); l.setAttribute("y2", Y(IPO));
-      l.setAttribute("stroke", "var(--ref)"); l.setAttribute("stroke-dasharray", "4 4"); l.setAttribute("stroke-width", "1");
-      l.setAttribute("vector-effect", "non-scaling-stroke"); svg.appendChild(l);
-    }
-    var d = pts.map(function (q, i) { return (i ? "L" : "M") + X(q.t).toFixed(1) + " " + Y(q.p).toFixed(1); }).join(" ");
-    var path = document.createElementNS(NS, "path");
-    path.setAttribute("d", d); path.setAttribute("fill", "none"); path.setAttribute("stroke", "var(--accent)");
-    path.setAttribute("stroke-width", "2"); path.setAttribute("vector-effect", "non-scaling-stroke");
-    path.setAttribute("stroke-linejoin", "round"); svg.appendChild(path);
-    var last = pts[pts.length - 1];
-    var c = document.createElementNS(NS, "circle");
-    c.setAttribute("cx", X(last.t)); c.setAttribute("cy", Y(last.p)); c.setAttribute("r", "3.5"); c.setAttribute("fill", "var(--accent)");
-    svg.appendChild(c);
-    var m = $("chmeta"); m.textContent = "";
-    [["начало " + hms(pts[0].t), ""], ["старт " + usd(pts[0].p, 2), ""], ["макс " + usd(max, 2), ""], ["мин " + usd(min, 2), ""],
-     ["изм. " + sgn((last.p / pts[0].p - 1) * 100, 2, "%"), ""], ["пунктир: цена размещения $83", ""]].forEach(function (x) {
-      var s = document.createElement("span"); s.textContent = x[0]; m.appendChild(s);
+    var z = document.createElementNS(NS, "line");
+    z.setAttribute("x1", pad); z.setAttribute("x2", W - pad); z.setAttribute("y1", Y(0)); z.setAttribute("y2", Y(0));
+    z.setAttribute("stroke", "var(--ref)"); z.setAttribute("stroke-dasharray", "4 4"); z.setAttribute("stroke-width", "1");
+    z.setAttribute("vector-effect", "non-scaling-stroke"); svg.appendChild(z);
+    series.forEach(function (x) {
+      var pts = x[1];
+      var d = pts.map(function (q, i) { return (i ? "L" : "M") + X(q.t).toFixed(1) + " " + Y(q.c).toFixed(1); }).join(" ");
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d); path.setAttribute("fill", "none"); path.setAttribute("stroke", x[2]);
+      path.setAttribute("stroke-width", "2"); path.setAttribute("vector-effect", "non-scaling-stroke");
+      path.setAttribute("stroke-linejoin", "round"); svg.appendChild(path);
+      var last = pts[pts.length - 1];
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", X(last.t)); c.setAttribute("cy", Y(last.c)); c.setAttribute("r", "3.5"); c.setAttribute("fill", x[2]);
+      svg.appendChild(c);
+      var sp = document.createElement("span"); sp.style.color = x[2]; sp.style.fontWeight = "700";
+      sp.textContent = "● " + x[0] + " " + usd(last.p, 2) + " (" + sgn(last.c, 2, "%") + ")"; m.appendChild(sp);
     });
-    setText("hilo", usd(max, 2) + " / " + usd(min, 2));
+    var i0 = document.createElement("span"); i0.textContent = "начало " + hms(t0); m.appendChild(i0);
+    var mx = Math.max.apply(null, hist.map(function (d) { return d.p; })), mn = Math.min.apply(null, hist.map(function (d) { return d.p; }));
+    if (hist.length) setText("hilo", usd(mx, 2) + " / " + usd(mn, 2));
   }
 
   function renderStatus() {
@@ -410,16 +368,16 @@
 
   // ---------- Jupiter (every 5 s) ----------
   function jPoll() {
-    fetch("https://lite-api.jup.ag/price/v3?ids=" + ANT_MINT + "," + SPCX_MINT + "," + NVDA_MINT)
+    fetch("https://lite-api.jup.ag/price/v3?ids=" + ANT_MINT + "," + NVDA_MINT)
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (o) {
-        var a = o[ANT_MINT], s = o[SPCX_MINT], n = o[NVDA_MINT];
+        var a = o[ANT_MINT], n = o[NVDA_MINT];
         if (a && typeof a.usdPrice === "number") {
           px.ANT = { price: a.usdPrice, chg: typeof a.priceChange24h === "number" ? a.priceChange24h : null };
           hist.push({ t: Date.now(), p: a.usdPrice }); if (hist.length > 2000) hist.shift();
         }
-        if (s && typeof s.usdPrice === "number") px.SPCX = { price: s.usdPrice, chg: typeof s.priceChange24h === "number" ? s.priceChange24h : null };
-        if (n && typeof n.usdPrice === "number") px.NVDA = { price: n.usdPrice, chg: typeof n.priceChange24h === "number" ? n.priceChange24h : null };
+        if (n && typeof n.usdPrice === "number") { px.NVDA = { price: n.usdPrice, chg: typeof n.priceChange24h === "number" ? n.priceChange24h : null };
+          histN.push({ t: Date.now(), p: n.usdPrice }); if (histN.length > 2000) histN.shift(); }
         src.j.ok = true; src.j.t = Date.now(); src.j.err = ""; src.j.mode = "каждые 5 с"; render(); drawSpark();
       })
       .catch(function (e) { src.j.ok = false; src.j.mode = "ошибка запроса"; src.j.err = String((e && e.message) || e); render(); });
@@ -429,5 +387,5 @@
   render(); drawSpark();
 })();
 </script>
-<script>window.__CF$cv$params={r:'a6229664dc2c5db9',t:'MTc5NTk2NTUzMg==',u:'01a227e33c7671cfbfbe0bc97e8e8fc7',ut:'IirUhRC7VtGe7NDVKsT_sIq0H_r465AAkifXEjmazSA-1795965533-1.2.1.1-O5Ni1FiCMFMloqPVFFCmhScOgc1JUOXDVwF_tluxCob4BqXYHfEzgTgyGG.NDroQurOs.lNT8UE2T6OlLOgdUnq1OzemkKA2JRt6jyiuSU8',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a6229664dc2c5db9',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+<script>window.__CF$cv$params={r:'a622babcb8ea6c45',t:'MTc5NTk2NzAyMQ==',u:'01a227f9f3f8712089633071b8415529',ut:'nQkiRRZ_t6V5EU44d_3gTQXBGN69QmOUrX.lPqIqlpw-1795967022-1.2.1.1-UNDfVhgr1J.0tQV1tMWe9aX4u63HsAws2hwc.POOYSmgUvIbYHYlvlVWtIeQd.0DdUlxO5DpUDFKszO0qUtjlQCfONL8goRCkkC9D8WwInc',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a622babcb8ea6c45',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
