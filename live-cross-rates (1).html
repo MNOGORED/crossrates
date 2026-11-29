@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кросс-курсы онлайн</title>
+<style>
+  /* Layout: one compact table, status strip above it. Tokens first. */
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --fg: #14181f; --muted: #5d6675; --line: #dde1e8;
+    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --warn: #9a6200;
+    
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e1116; --panel: #161b22; --fg: #e6e9ef; --muted: #8b95a5; --line: #262d38;
+      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --warn: #e3b341;
+      color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-left, 0px)) 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; letter-spacing: .01em; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  .status { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--up); } .dot.bad { background: var(--down); } .dot.wait { background: var(--warn); }
+  .chip b { font-weight: 600; } .chip span.t { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 10px; color: var(--muted); }
+  select { background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px; font: inherit; }
+  .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  td { font-family: var(--mono); font-size: 13px; }
+  td:first-child { font-family: var(--sans); font-size: 14px; font-weight: 600; }
+  td:first-child small { display: block; font-weight: 400; color: var(--muted); font-size: 11px; }
+  .up { color: var(--up); } .down { color: var(--down); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Кросс-курсы онлайн</h1>
+  <p class="sub">Крипта и XAUT: Binance. ANT, SPCX и NVDA: Jupiter (xStock, токены на Solana).</p>
+
+  <div class="status" id="status"></div>
+  <div class="controls"><span id="clock"></span></div>
+
+  <div class="wrap">
+    <table>
+      <thead>
+        <tr><th>Актив</th><th>USD</th><th>24ч</th><th>в BTC</th><th>в ETH</th><th>в XAUT</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+  <p class="note">Кросс-курс = цена актива в USD, делённая на цену базового актива в USD. Binance идёт по WebSocket (при обрыве запрос раз в 3 с), Jupiter запрашивается раз в 5 с. У Jupiter в ответе нет времени самой цены, поэтому показано время получения ответа. ANTx торгуется с небольшой ликвидностью и высокой концентрацией держателей, это не котировка Nasdaq.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var ASSETS = [
+    { id: "BTC",  name: "Bitcoin",   src: "binance", sym: "BTCUSDT" },
+    { id: "ETH",  name: "Ethereum",  src: "binance", sym: "ETHUSDT" },
+    { id: "SOL",  name: "Solana",    src: "binance", sym: "SOLUSDT" },
+    { id: "LINK", name: "Chainlink", src: "binance", sym: "LINKUSDT" },
+    { id: "HYPE", name: "Hyperliquid", src: "binance", sym: "HYPEUSDT" },
+    { id: "NEAR", name: "NEAR",      src: "binance", sym: "NEARUSDT" },
+    { id: "XAUT", name: "Tether Gold", src: "binance", sym: "XAUTUSDT" },
+    { id: "ANT",  name: "Anthropic xStock", src: "jupiter", mint: "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL" },
+    { id: "SPCX", name: "SpaceX xStock",    src: "jupiter", mint: "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8" },
+    { id: "NVDA", name: "NVIDIA xStock",    src: "jupiter", mint: "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh" }
+  ];
+  var state = {}; // id -> {price, chg, t}
+  var src = {
+    binance: { label: "Binance", mode: "ожидание", ok: null, t: null },
+    jupiter: { label: "Jupiter", mode: "ожидание", ok: null, t: null }
+  };
+
+  var $rows = document.getElementById("rows");
+  var $status = document.getElementById("status");
+  var $clock = document.getElementById("clock");
+
+  // build rows once
+  ASSETS.forEach(function (a) {
+    var tr = document.createElement("tr");
+    tr.id = "r-" + a.id;
+    var cells = ["name", "usd", "chg", "btc", "eth", "xaut"];
+    cells.forEach(function (c, i) {
+      var td = document.createElement("td");
+      td.dataset.c = c;
+      if (i === 0) {
+        td.textContent = a.id;
+        var s = document.createElement("small");
+        s.textContent = a.name + " · " + (a.src === "binance" ? "Binance" : "Jupiter");
+        td.appendChild(s);
+      } else { td.textContent = "—"; }
+      tr.appendChild(td);
+    });
+    $rows.appendChild(tr);
+  });
+
+  function fmtUsd(x) {
+    if (x == null || !isFinite(x)) return "—";
+    var d = x >= 1000 ? 2 : x >= 1 ? 3 : 5;
+    return x.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  }
+  function fmtRatio(x) {
+    if (x == null || !isFinite(x)) return "—";
+    if (x >= 1000) return x.toFixed(1);
+    if (x >= 100) return x.toFixed(2);
+    if (x >= 1) return x.toFixed(3);
+    if (x >= 0.01) return x.toFixed(4);
+    return x.toPrecision(3);
+  }
+  function fmtChg(x) {
+    if (x == null || !isFinite(x)) return "—";
+    return (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2) + "%";
+  }
+  function hhmmss(ts) {
+    if (!ts) return "—";
+    var d = new Date(ts);
+    return d.toLocaleTimeString("ru-RU", { hour12: false });
+  }
+
+  function setCell(tr, c, text, cls) {
+    var td = tr.querySelector('[data-c="' + c + '"]');
+    if (td.textContent !== text) td.textContent = text;
+    if (cls !== undefined) td.className = cls;
+    return td;
+  }
+
+  function render(force) {
+    ASSETS.forEach(function (a) {
+      var tr = document.getElementById("r-" + a.id);
+      var s = state[a.id];
+      var p = s ? s.price : null;
+      setCell(tr, "usd", fmtUsd(p));
+      var chg = s ? s.chg : null;
+      setCell(tr, "chg", fmtChg(chg), chg == null ? "" : (chg >= 0 ? "up" : "down"));
+      function cross(bid) {
+        var b = state[bid] ? state[bid].price : null;
+        return (p != null && b) ? p / b : null;
+      }
+      setCell(tr, "btc", a.id === "BTC" ? "1" : fmtRatio(cross("BTC")));
+      setCell(tr, "eth", a.id === "ETH" ? "1" : fmtRatio(cross("ETH")));
+      setCell(tr, "xaut", a.id === "XAUT" ? "1" : fmtRatio(cross("XAUT")));
+    });
+    renderStatus();
+  }
+
+  function renderStatus() {
+    $status.textContent = "";
+    ["binance", "jupiter"].forEach(function (k) {
+      var s = src[k];
+      var stale = s.t && (Date.now() - s.t > 20000);
+      var cls = s.ok === null ? "wait" : (s.ok && !stale ? "ok" : "bad");
+      var chip = document.createElement("div"); chip.className = "chip";
+      var dot = document.createElement("span"); dot.className = "dot " + cls;
+      var b = document.createElement("b"); b.textContent = s.label;
+      var m = document.createElement("span"); m.textContent = s.mode;
+      var t = document.createElement("span"); t.className = "t";
+      t.textContent = s.t ? "обновлено " + hhmmss(s.t) : "нет данных";
+      chip.appendChild(dot); chip.appendChild(b); chip.appendChild(m); chip.appendChild(t);
+      if (s.err) { var er = document.createElement("span"); er.className = "err"; er.textContent = "(" + s.err + ")"; chip.appendChild(er); }
+      if (stale) { var w = document.createElement("span"); w.className = "err"; w.textContent = "данные устарели"; chip.appendChild(w); }
+      $status.appendChild(chip);
+    });
+    $clock.textContent = "сейчас " + hhmmss(Date.now());
+  }
+
+  // ---------- Binance ----------
+  var bSyms = ASSETS.filter(function (a) { return a.src === "binance"; });
+  var bBySym = {}; bSyms.forEach(function (a) { bBySym[a.sym] = a; });
+  var ws = null, wsOpen = false, restTimer = null;
+
+  function applyBinance(sym, price, openPrice, chgPct) {
+    var a = bBySym[sym]; if (!a) return;
+    var pr = parseFloat(price); if (!isFinite(pr)) return;
+    var ch = chgPct != null ? parseFloat(chgPct) : ((pr - parseFloat(openPrice)) / parseFloat(openPrice) * 100);
+    state[a.id] = { price: pr, chg: ch };
+    src.binance.t = Date.now(); src.binance.ok = true;
+  }
+  var BHOSTS = ["https://data-api.binance.vision", "https://api.binance.com", "https://api1.binance.com"];
+  function restPoll(i) {
+    i = i || 0;
+    var q = encodeURIComponent(JSON.stringify(bSyms.map(function (a) { return a.sym; })));
+    fetch(BHOSTS[i] + "/api/v3/ticker/24hr?symbols=" + q)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (arr) {
+        arr.forEach(function (o) { applyBinance(o.symbol, o.lastPrice, null, o.priceChangePercent); });
+        src.binance.mode = "запрос каждые 3 с (" + BHOSTS[i].replace("https://", "") + ")"; src.binance.err = ""; render();
+      })
+      .catch(function (e) {
+        if (i + 1 < BHOSTS.length) return restPoll(i + 1);
+        src.binance.ok = false; src.binance.mode = "ошибка запроса"; src.binance.err = String((e && e.message) || e); render();
+      });
+  }
+  function startRest() {
+    if (restTimer) return;
+    restPoll(); restTimer = setInterval(function () { restPoll(); }, 3000);
+  }
+  function stopRest() { if (restTimer) { clearInterval(restTimer); restTimer = null; } }
+  function connectWs() {
+    try {
+      var streams = bSyms.map(function (a) { return a.sym.toLowerCase() + "@miniTicker"; }).join("/");
+      ws = new WebSocket("wss://data-stream.binance.vision/stream?streams=" + streams);
+    } catch (e) { startRest(); setTimeout(connectWs, 10000); return; }
+    ws.onopen = function () { wsOpen = true; stopRest(); src.binance.mode = "WebSocket, онлайн"; render(); };
+    ws.onmessage = function (ev) {
+      try {
+        var m = JSON.parse(ev.data), d = m.data || m;
+        if (d && d.s) { applyBinance(d.s, d.c, d.o, null); render(); }
+      } catch (e) {}
+    };
+    ws.onerror = function () { try { ws.close(); } catch (e) {} };
+    ws.onclose = function () { wsOpen = false; src.binance.mode = "WebSocket оборван"; startRest(); setTimeout(connectWs, 10000); };
+  }
+  startRest();
+  connectWs();
+
+  // ---------- Jupiter ----------
+  var jAssets = ASSETS.filter(function (a) { return a.src === "jupiter"; });
+  function jupPoll() {
+    var ids = jAssets.map(function (a) { return a.mint; }).join(",");
+    fetch("https://lite-api.jup.ag/price/v3?ids=" + ids)
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (o) {
+        jAssets.forEach(function (a) {
+          var e = o[a.mint];
+          if (e && typeof e.usdPrice === "number") {
+            state[a.id] = { price: e.usdPrice, chg: typeof e.priceChange24h === "number" ? e.priceChange24h : null };
+          }
+        });
+        src.jupiter.ok = true; src.jupiter.t = Date.now(); src.jupiter.mode = "запрос каждые 5 с"; render();
+      })
+      .catch(function (e) { src.jupiter.ok = false; src.jupiter.mode = "ошибка запроса"; src.jupiter.err = String((e && e.message) || e); render(); });
+  }
+  jupPoll(); setInterval(jupPoll, 5000);
+
+  setInterval(renderStatus, 1000);
+  render(true);
+})();
+</script>
+<script>window.__CF$cv$params={r:'a621acd56875c2ca',t:'MTc5NTk1NTk2Ng==',u:'01a22751430e7473810d6241c44463f6',ut:'_8oHun26rlIRpF1jrENMqsXiXM3oM6vYOlXhJQsm_ls-1795955966-1.2.1.1-onzE1jemF_yYDPGKyf6C71P1UF3QZ5SRGQ14y5LPpW5ACQixGyTmH265xsINeZ7kmGd_MRijFhXFUALIKn5OEdIBgw8d48_U3JBizn6GsBg',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a621acd56875c2ca',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+</html>
