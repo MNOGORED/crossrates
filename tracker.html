@@ -8,18 +8,18 @@
 <meta name="apple-mobile-web-app-title" content="Трекер">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#0e1116">
-<title>Трекер</title>
+<title>РУССКИЕ ГОРКИ - 01.12.2026</title>
 <style>
   /* Layout: price hero + position card on top, cross-rate table below, session chart between. */
   :root {
     --bg: #f4f5f7; --panel: #ffffff; --fg: #14181f; --muted: #5d6675; --line: #dde1e8;
-    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --nv: #d9730d; --eth: #7c3aed; --xaut: #b8960c; --btc: #0f766e; --sol: #16a34a; --link: #0ea5e9; --near: #475569; --hype: #db2777; --warn: #9a6200; --ref: #8a93a3;
+    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --nv: #d9730d; --spy: #be123c; --eth: #7c3aed; --xaut: #b8960c; --btc: #0f766e; --sol: #16a34a; --link: #0ea5e9; --near: #475569; --hype: #db2777; --warn: #9a6200; --ref: #8a93a3;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0e1116; --panel: #161b22; --fg: #e6e9ef; --muted: #8b95a5; --line: #262d38;
-      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --nv: #ffa94d; --eth: #b794f6; --xaut: #f2c94c; --btc: #2dd4bf; --sol: #4ade80; --link: #38bdf8; --near: #cbd5e1; --hype: #f472b6; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
+      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --nv: #ffa94d; --spy: #fb7185; --eth: #b794f6; --xaut: #f2c94c; --btc: #2dd4bf; --sol: #4ade80; --link: #38bdf8; --near: #cbd5e1; --hype: #f472b6; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
@@ -27,7 +27,16 @@
   h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
   h2 { font-size: 12px; margin: 0 0 10px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
   .sub { color: var(--muted); margin: 0 0 16px; }
-  #coins .grid { margin-bottom: 14px; }
+  details.coin { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+  details.coin > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
+  details.coin .grid { margin: 0; padding: 0 12px 12px; }
+  details.coin .card { background: var(--bg); }
+  .summary { margin-bottom: 14px; }
+  .summary .pnl { margin-top: 4px; }
+  .tablecard { margin-bottom: 14px; }
+  th:first-child, td:first-child { position: sticky; left: 0; background: var(--panel); }
+  tr.dim td { color: var(--muted); }
+  .sec { margin: 18px 0 8px; }
   .status { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
   .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
     border-radius: 8px; padding: 6px 10px; font-size: 13px; }
@@ -53,7 +62,7 @@
   svg { display: block; width: 100%; height: 130px; }
   .ch-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 12px; font-family: var(--mono); margin-top: 6px; }
   .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-  table { border-collapse: collapse; width: 100%; min-width: 640px; font-variant-numeric: tabular-nums; }
+  table { border-collapse: collapse; width: 100%; min-width: 600px; font-variant-numeric: tabular-nums; }
   th, td { padding: 9px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
   th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
   th:first-child, td:first-child { text-align: left; }
@@ -86,27 +95,58 @@
     .lotform > div:nth-child(-n+2) { grid-column: 1 / -1; }
     .lotform button { grid-column: 1 / -1; padding: 12px; }
     svg { height: 110px; }
-    .wrap { overflow: visible; background: none; border: 0; border-radius: 0; }
-    table, tbody { display: block; min-width: 0; width: 100%; }
-    thead { display: none; }
-    tr { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-areas: "pair pair chg" "r inv px";
-      gap: 6px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 10px; }
-    td { display: block; border: 0; padding: 0; text-align: left; white-space: normal; font-size: 14px; }
-    td[data-c="pair"] { grid-area: pair; font-size: 16px; }
-    td[data-c="chg"] { grid-area: chg; text-align: right; font-size: 14px; font-weight: 600; }
-    td[data-c="r"] { grid-area: r; } td[data-c="inv"] { grid-area: inv; } td[data-c="px"] { grid-area: px; }
-    td[data-label]::before { content: attr(data-label); display: block; font: 11px var(--sans); color: var(--muted); letter-spacing: .02em; margin-bottom: 1px; }
     .note { font-size: 11px; }
   }
 </style>
 </head>
 <body>
 <main>
-  <h1>Трекер</h1>
-  <p class="sub">Цена ANTx, XAUt0 и NVDAx (xStock, Jupiter), BTC, ETH, SOL, LINK, NEAR, HYPE (Binance)</p>
+  <h1>РУССКИЕ ГОРКИ - 01.12.2026</h1>
+  <p class="sub">Цена ANTx, NVDAx, SPYx и XAUt0 (Jupiter), BTC, ETH, SOL, LINK, NEAR, HYPE (Binance)</p>
 
   <div class="status" id="status"></div>
 
+  <section class="card summary">
+    <h2>Портфель</h2>
+    <div class="pnl" id="t_pnl">—</div>
+    <dl>
+      <dt>Вложено всего</dt><dd id="t_inv">—</dd>
+      <dt>Стоимость сейчас</dt><dd id="t_val">—</dd>
+      <dt>Стоимость в BTC</dt><dd id="t_btc">—</dd>
+      <dt>Лучшая монета</dt><dd id="t_best">—</dd>
+      <dt>Худшая монета</dt><dd id="t_worst">—</dd>
+      <dt>Срок держания</dt><dd id="t_held">—</dd>
+    </dl>
+  </section>
+
+  <div class="wrap tablecard">
+    <table>
+      <thead><tr><th>Монета</th><th>Цена, USD</th><th>За 24ч</th><th>Вложено</th><th>Стоимость</th><th>Прибыль</th><th>Доля</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <section class="card chartbox">
+    <h2>Все монеты за этот сеанс, % от старта</h2>
+    <svg id="spark" viewBox="0 0 600 130" preserveAspectRatio="none" role="img" aria-label="График всех монет за сеанс"></svg>
+    <div class="ch-meta" id="chmeta"></div>
+  </section>
+
+  <section class="card lotscard">
+    <h2>Мои покупки</h2>
+    <div class="lotform">
+      <div><label for="lasset">Монета</label><select id="lasset"></select></div>
+      <div><label for="ldate">Дата покупки</label><input id="ldate" type="date"></div>
+      <div><label for="lusd">Сумма, USD</label><input id="lusd" inputmode="decimal" autocomplete="off" placeholder="100"></div>
+      <div><label for="ltok">Получено токенов</label><input id="ltok" inputmode="decimal" autocomplete="off" placeholder="1.30686"></div>
+      <button id="ladd" type="button">Добавить</button>
+    </div>
+    <div class="hint" id="lmsg">Покупки хранятся только на этом устройстве и никому не видны.</div>
+    <div class="lotlist" id="lots"></div>
+  </section>
+
+  <h2 class="sec">Подробно по монетам</h2>
+  <details class="coin"><summary>ANTx</summary>
   <div class="grid">
     <section class="card">
       <h2>ANTx сейчас</h2>
@@ -130,27 +170,8 @@
       </dl>
     </section>
   </div>
-
+  </details>
   <div id="coins"></div>
-
-  <section class="card lotscard">
-    <h2>Мои покупки</h2>
-    <div class="lotform">
-      <div><label for="lasset">Монета</label><select id="lasset"></select></div>
-      <div><label for="ldate">Дата покупки</label><input id="ldate" type="date"></div>
-      <div><label for="lusd">Сумма, USD</label><input id="lusd" inputmode="decimal" autocomplete="off" placeholder="100"></div>
-      <div><label for="ltok">Получено токенов</label><input id="ltok" inputmode="decimal" autocomplete="off" placeholder="1.30686"></div>
-      <button id="ladd" type="button">Добавить</button>
-    </div>
-    <div class="hint" id="lmsg">Покупки хранятся только на этом устройстве и никому не видны.</div>
-    <div class="lotlist" id="lots"></div>
-  </section>
-
-  <section class="card chartbox">
-    <h2>Все монеты за этот сеанс, % от старта</h2>
-    <svg id="spark" viewBox="0 0 600 130" preserveAspectRatio="none" role="img" aria-label="График всех монет за сеанс"></svg>
-    <div class="ch-meta" id="chmeta"></div>
-  </section>
 
   <p class="note">Позиция хранится только на этом устройстве, в самой странице ваших данных нет. ANTx торгуется с небольшой ликвидностью и высокой концентрацией держателей. Это токен на Solana, а не котировка Nasdaq.</p>
 </main>
@@ -161,10 +182,12 @@
   var IPO = 83;
   var ANT_MINT = "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL";
   var NVDA_MINT = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
+  var SPY_MINT = "XsoCS1TfEyfFhfvj8EtZ528L3CaKBDBRqRapnBbDF2W";
   var XAUT_MINT = "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P";
   // Порядок = порядок карточек на странице (после ANT)
   var COINS = [
     { id: "NVDA", name: "NVDAx", src: "j", mint: NVDA_MINT,  color: "var(--nv)" },
+    { id: "SPY",  name: "SPYx",  src: "j", mint: SPY_MINT,   color: "var(--spy)" },
     { id: "XAUT", name: "XAUt0", src: "j", mint: XAUT_MINT,  color: "var(--xaut)" },
     { id: "BTC",  name: "BTC",   src: "b", sym: "BTCUSDT",   color: "var(--btc)" },
     { id: "ETH",  name: "ETH",   src: "b", sym: "ETHUSDT",   color: "var(--eth)" },
@@ -191,6 +214,8 @@
     opt("ANT", "ANTx");
     COINS.forEach(function (c) {
       var k = pre(c.id), g = document.createElement("div"); g.className = "grid";
+      var det = document.createElement("details"); det.className = "coin";
+      var sm = document.createElement("summary"); sm.textContent = c.name; det.appendChild(sm);
       g.innerHTML =
         '<section class="card"><h2>' + c.name + ' сейчас</h2>' +
         '<div class="price" id="' + k + 'price">—<small>USD</small></div><div class="chg" id="' + k + 'chg">—</div>' +
@@ -200,7 +225,16 @@
         '<dt>Средняя цена входа</dt><dd id="' + k + 'entry">—</dd>' +
         '<dt>Стоимость в BTC</dt><dd id="' + k + 'valBtc">—</dd>' +
         '<dt>Срок держания</dt><dd id="' + k + 'held">—</dd></dl></section>';
-      box.appendChild(g); opt(c.id, c.name);
+      det.appendChild(g); box.appendChild(det); opt(c.id, c.name);
+    });
+  })();
+
+  (function () {
+    var tb = $("tbody");
+    IDS.forEach(function (id) {
+      var tr = document.createElement("tr"), k = "r_" + id + "_";
+      tr.innerHTML = '<td>' + nameOf(id) + '</td><td id="' + k + 'p">—</td><td id="' + k + 'c">—</td><td id="' + k + 'i">—</td><td id="' + k + 'v">—</td><td id="' + k + 'l">—</td><td id="' + k + 's">—</td>';
+      tb.appendChild(tr);
     });
   })();
 
@@ -289,6 +323,43 @@
     } else setText(pre + "held", "—");
   }
 
+  function renderTable(btc) {
+    var tInv = 0, tVal = 0, complete = true, best = null, worst = null, info = {};
+    IDS.forEach(function (id) {
+      var S = sums(id), q = px[id], p = q ? q.price : null;
+      var val = (S.n && p != null) ? p * S.tk : null;
+      info[id] = { S: S, p: p, q: q, val: val };
+      if (S.n) { tInv += S.inv; if (val == null) complete = false; else tVal += val; }
+      if (S.n && val != null && S.inv > 0) {
+        var pc = (val / S.inv - 1) * 100;
+        if (!best || pc > best.pc) best = { id: id, pc: pc };
+        if (!worst || pc < worst.pc) worst = { id: id, pc: pc };
+      }
+    });
+    IDS.forEach(function (id) {
+      var o = info[id], k = "r_" + id + "_", S = o.S, ch = o.q && o.q.chg != null && isFinite(o.q.chg) ? o.q.chg : null;
+      setText(k + "p", pr(o.p));
+      setText(k + "c", ch == null ? "—" : sgn(ch, 2, "%"), ch);
+      setText(k + "i", S.n ? usd(S.inv, 2) : "—");
+      setText(k + "v", o.val == null ? "—" : usd(o.val, 2));
+      var pnl = o.val != null ? o.val - S.inv : null;
+      setText(k + "l", pnl == null ? "—" : sgn(pnl, 2) + " (" + sgn(pnl / S.inv * 100, 2, "%") + ")", pnl);
+      setText(k + "s", (o.val != null && complete && tVal > 0) ? (o.val / tVal * 100).toFixed(1) + "%" : "—");
+      $(k + "p").parentNode.className = S.n ? "" : "dim";
+    });
+    var any = tInv > 0, tp = (any && complete) ? tVal - tInv : null;
+    setText("t_inv", any ? usd(tInv, 2) + " USD" : "—");
+    setText("t_val", (any && complete) ? usd(tVal, 2) + " USD" : "—");
+    setText("t_pnl", tp == null ? (any ? "—" : "Нет покупок. Добавьте ниже") : sgn(tp, 2, " USD") + "  (" + sgn(tp / tInv * 100, 2, "%") + ")", tp);
+    setText("t_btc", (any && complete && btc) ? (tVal / btc).toPrecision(4) + " BTC" : "—");
+    setText("t_best", best ? nameOf(best.id) + " " + sgn(best.pc, 2, "%") : "—", best ? best.pc : null);
+    setText("t_worst", worst ? nameOf(worst.id) + " " + sgn(worst.pc, 2, "%") : "—", worst ? worst.pc : null);
+    if (lots.length && lots[0].d) {
+      var days = Math.max(0, Math.floor((Date.now() - new Date(lots[0].d + "T00:00:00").getTime()) / 86400000));
+      setText("t_held", days + " дн. (с " + fmtDate(lots[0].d) + ")");
+    } else setText("t_held", "—");
+  }
+
   function render() {
     var a = px.ANT, p = a ? a.price : null;
     // hero
@@ -304,6 +375,7 @@
       fillPos(c.id, cp, k, btc);
     });
     renderLots(p);
+    renderTable(btc);
     renderStatus();
   }
 
@@ -411,5 +483,5 @@
   render(); drawSpark();
 })();
 </script>
-<script>window.__CF$cv$params={r:'a628c1e89b0a5a7e',t:'MTc5NjAzMDIyOQ==',u:'01a22bbe6efb7673bb84fab19b028a10',ut:'atIOywPYoTC9Wn30uFYaB2vebbUWyTs0cDpjvbw7Fyw-1796030230-1.2.1.1-m1JsPxnKlxlxWIm0_RsdXKQkZ05H0XSn7qKFV.FPUOfVzyJbRSKvM5oqC8XgKPNZvOq3oWNS35AtYJaolR0W3D2cZb65xq.beiBi.FJ7uys',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a628c1e89b0a5a7e',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+<script>window.__CF$cv$params={r:'a62aee159b89f52b',t:'MTc5NjA1MzAxMA==',u:'01a22d1a0b2c737fbfaf27940161df0d',ut:'RskBPmqayThq0omR9dltVvlNfaKas2WYsP28INoLKEc-1796053011-1.2.1.1-jzKHKlvlHAvCsRJ0W.PNJwwTaI.55ViBLV6XoXTjA92Yw06zduZS3FPf5Z9VPmHCL4y_JskK5UaHLCMTA5DDK470bdx87bzCpTraY2y73fs',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a62aee159b89f52b',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
