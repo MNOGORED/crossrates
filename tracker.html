@@ -13,13 +13,13 @@
   /* Layout: price hero + position card on top, cross-rate table below, session chart between. */
   :root {
     --bg: #f4f5f7; --panel: #ffffff; --fg: #14181f; --muted: #5d6675; --line: #dde1e8;
-    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --nv: #d9730d; --warn: #9a6200; --ref: #8a93a3;
+    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --nv: #d9730d; --eth: #7c3aed; --warn: #9a6200; --ref: #8a93a3;
     --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root { --bg: #0e1116; --panel: #161b22; --fg: #e6e9ef; --muted: #8b95a5; --line: #262d38;
-      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --nv: #ffa94d; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
+      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --nv: #ffa94d; --eth: #b794f6; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
@@ -102,7 +102,7 @@
 <body>
 <main>
   <h1>Трекер</h1>
-  <p class="sub">Цена ANTx и NVDAx (xStock, Jupiter)</p>
+  <p class="sub">Цена ANTx и NVDAx (xStock, Jupiter), ETH (Binance)</p>
 
   <div class="status" id="status"></div>
 
@@ -152,10 +152,32 @@
     </section>
   </div>
 
+  <div class="grid">
+    <section class="card">
+      <h2>ETH сейчас</h2>
+      <div class="price" id="e_price">—<small>USD</small></div>
+      <div class="chg" id="e_chg">—</div>
+      <dl>
+        <dt>К средней цене входа</dt><dd id="e_vsEntry">—</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Моя позиция ETH</h2>
+      <div class="pnl" id="e_pnl">—</div>
+      <dl>
+        <dt>Стоимость позиции</dt><dd id="e_value">—</dd>
+        <dt>Средняя цена входа</dt><dd id="e_entry">—</dd>
+        <dt>Стоимость в BTC</dt><dd id="e_valBtc">—</dd>
+        <dt>Срок держания</dt><dd id="e_held">—</dd>
+      </dl>
+    </section>
+  </div>
+
   <section class="card lotscard">
     <h2>Мои покупки</h2>
     <div class="lotform">
-      <div><label for="lasset">Монета</label><select id="lasset"><option value="ANT">ANT</option><option value="NVDA">NVDA</option></select></div>
+      <div><label for="lasset">Монета</label><select id="lasset"><option value="ANT">ANT</option><option value="NVDA">NVDA</option><option value="ETH">ETH</option></select></div>
       <div><label for="ldate">Дата покупки</label><input id="ldate" type="date"></div>
       <div><label for="lusd">Сумма, USD</label><input id="lusd" inputmode="decimal" autocomplete="off" placeholder="100"></div>
       <div><label for="ltok">Получено токенов</label><input id="ltok" inputmode="decimal" autocomplete="off" placeholder="1.30686"></div>
@@ -166,8 +188,8 @@
   </section>
 
   <section class="card chartbox">
-    <h2>ANTx и NVDAx за этот сеанс, % от старта</h2>
-    <svg id="spark" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="График ANTx и NVDAx за сеанс"></svg>
+    <h2>ANTx, NVDAx и ETH за этот сеанс, % от старта</h2>
+    <svg id="spark" viewBox="0 0 600 110" preserveAspectRatio="none" role="img" aria-label="График ANTx, NVDAx и ETH за сеанс"></svg>
     <div class="ch-meta" id="chmeta"></div>
   </section>
 
@@ -180,11 +202,11 @@
   var IPO = 83;
   var ANT_MINT = "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL";
   var NVDA_MINT = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
-  var OTHERS = [{ id: "BTC", src: "b", sym: "BTCUSDT" }]; // BTC нужен для «Стоимость в BTC»
+  var OTHERS = [{ id: "BTC", src: "b", sym: "BTCUSDT" }, { id: "ETH", src: "b", sym: "ETHUSDT" }]; // BTC нужен для «Стоимость в BTC»
   var px = {};   // id -> {price, chg}
   var src = { b: { label: "Binance", mode: "ожидание", ok: null, t: null, err: "" },
               j: { label: "Jupiter", mode: "ожидание", ok: null, t: null, err: "" } };
-  var hist = [], histN = []; // session points {t, p} for ANT and NVDA
+  var hist = [], histN = [], histE = []; // session points {t, p} for ANT and NVDA
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------- storage (optional) ----------
@@ -194,7 +216,7 @@
   try { lots = JSON.parse(load("ant_lots", "[]")); if (!Array.isArray(lots)) lots = []; } catch (e) { lots = []; }
   lots = lots.filter(function (l) { return l && isFinite(l.usd) && isFinite(l.tok) && l.tok > 0; });
   function saveLots() { save("ant_lots", JSON.stringify(lots)); }
-  function assetOf(l) { return l.a === "NVDA" ? "NVDA" : "ANT"; }
+  function assetOf(l) { return l.a === "NVDA" ? "NVDA" : l.a === "ETH" ? "ETH" : "ANT"; }
   function lotsOf(a) { return lots.filter(function (l) { return assetOf(l) === a; }); }
   function sums(a) {
     var u = 0, t = 0, L = lotsOf(a); L.forEach(function (l) { u += l.usd; t += l.tok; });
@@ -206,7 +228,7 @@
     var d = $("ldate").value, u = parseNum($("lusd").value), t = parseNum($("ltok").value), msg = $("lmsg");
     if (!d) { msg.textContent = "Укажите дату покупки."; return; }
     if (u == null || t == null) { msg.textContent = "Сумма и число токенов должны быть больше нуля."; return; }
-    lots.push({ a: $("lasset").value === "NVDA" ? "NVDA" : "ANT", d: d, usd: u, tok: t });
+    lots.push({ a: ({ NVDA: "NVDA", ETH: "ETH" })[$("lasset").value] || "ANT", d: d, usd: u, tok: t });
     lots.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
     saveLots();
     $("lusd").value = ""; $("ltok").value = "";
@@ -244,7 +266,7 @@
       l2.appendChild(span(" " + assetOf(l), l.tok.toString()));
       l2.appendChild(span("", "вход " + usd(l.usd / l.tok, 2)));
       if (p != null) {
-        var lp = assetOf(l) === "NVDA" ? (px.NVDA ? px.NVDA.price : null) : p;
+        var aa = assetOf(l), lp = aa === "ANT" ? p : (px[aa] ? px[aa].price : null);
         if (lp == null) { row.appendChild(l1); row.appendChild(l2); box.appendChild(row); return; }
         var pv = lp * l.tok - l.usd;
         var r = span(" " + sgn(pv, 2, " USD"), sgn((lp * l.tok / l.usd - 1) * 100, 2, "%"));
@@ -283,7 +305,11 @@
     $("n_price").firstChild.nodeValue = np == null ? "—" : usd(np, 2);
     setText("n_chg", nq && nq.chg != null ? sgn(nq.chg, 2, "% за 24ч") : "—", nq ? nq.chg : null);
     fillPos("NVDA", np, "n_", btc);
+    var eq = px.ETH;
+    $("e_price").firstChild.nodeValue = eq ? usd(eq.price, 2) : "—";
+    setText("e_chg", eq && isFinite(eq.chg) ? sgn(eq.chg, 2, "% за 24ч") : "—", eq && isFinite(eq.chg) ? eq.chg : null);
     renderLots(p);
+    fillPos("ETH", eq ? eq.price : null, "e_", btc);
     renderStatus();
   }
 
@@ -292,7 +318,7 @@
     var svg = $("spark"), NS = "http://www.w3.org/2000/svg";
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     var m = $("chmeta"); m.textContent = "";
-    var series = [["ANTx", hist.slice(-400), "var(--accent)"], ["NVDAx", histN.slice(-400), "var(--nv)"]]
+    var series = [["ANTx", hist.slice(-400), "var(--accent)"], ["NVDAx", histN.slice(-400), "var(--nv)"], ["ETH", histE.slice(-400), "var(--eth)"]]
       .filter(function (x) { return x[1].length >= 2; });
     if (!series.length) { m.textContent = "Накопление данных…"; return; }
     var W = 600, H = 110, pad = 8, lo = 0, hi = 0, t0 = Infinity, t1 = 0;
@@ -356,8 +382,9 @@
         arr.forEach(function (o) {
           var a = bBy[o.symbol], pr = parseFloat(o.lastPrice);
           if (a && isFinite(pr)) px[a.id] = { price: pr, chg: parseFloat(o.priceChangePercent) };
+          if (a && a.id === "ETH" && isFinite(pr)) { histE.push({ t: Date.now(), p: pr }); if (histE.length > 2000) histE.shift(); }
         });
-        src.b.ok = true; src.b.t = Date.now(); src.b.err = ""; src.b.mode = "каждые 3 с (" + BH[i].replace("https://", "") + ")"; render();
+        src.b.ok = true; src.b.t = Date.now(); src.b.err = ""; src.b.mode = "каждые 3 с (" + BH[i].replace("https://", "") + ")"; render(); drawSpark();
       })
       .catch(function (e) {
         if (i + 1 < BH.length) return bPoll(i + 1);
@@ -387,5 +414,5 @@
   render(); drawSpark();
 })();
 </script>
-<script>window.__CF$cv$params={r:'a622c4aa3afb6c45',t:'MTc5NTk2NzQyOA==',u:'01a2280027f1740ebddebf88a2f664b2',ut:'Hr6oJs0VfTKXhNWAStR8FUemcE8myYtLtGN2bnf1XK4-1795967428-1.2.1.1-hEVhtknEgy9wIVMiPyVLBj.iS2_WAFXwQeXySmGkVyTQhWCX2kC5qd61St2j6IQPZrydtgp8khkAcGGG1GJgXrORtNY_m1pdVm7R.LVvXN4',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a622c4aa3afb6c45',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+<script>window.__CF$cv$params={r:'a628867effcea5ef',t:'MTc5NjAyNzc5Ng==',u:'01a22b994cd172348c0cc9901e909e70',ut:'ikqZl7U.tjBnVyYS3S8qZmtFAYlYLT9v7Y.ySRi0Lb0-1796027796-1.2.1.1-eqKKA7E8XG9xTqkwNK2JCKk8MSfwtKYvrDB.Bxi79f.4ce45E853wOjxMykq29u7lWjVcnA88o4CFA2oTHFaBKCTIy7XGQhjj3nN3LD23LU',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a628867effcea5ef',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
