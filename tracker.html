@@ -25,7 +25,7 @@
   body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
   main { max-width: 1040px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-left, 0px)) 40px; }
   h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
-  h2 { font-size: 12px; margin: 0 0 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  h2 { font-size: 12px; margin: 0 0 10px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
   .sub { color: var(--muted); margin: 0 0 16px; }
   #coins .grid { margin-bottom: 14px; }
   .status { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -109,7 +109,7 @@
 
   <div class="grid">
     <section class="card">
-      <h2>ANT сейчас</h2>
+      <h2>ANTx сейчас</h2>
       <div class="price" id="price">—<small>USD</small></div>
       <div class="chg" id="chg">—</div>
       <dl>
@@ -120,7 +120,7 @@
     </section>
 
     <section class="card">
-      <h2>Моя позиция</h2>
+      <h2>Моя позиция ANTx</h2>
       <div class="pnl" id="pnl">—</div>
       <dl>
         <dt>Стоимость позиции</dt><dd id="value">—</dd>
@@ -164,7 +164,7 @@
   var XAUT_MINT = "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P";
   // Порядок = порядок карточек на странице (после ANT)
   var COINS = [
-    { id: "NVDA", name: "NVDA",  src: "j", mint: NVDA_MINT,  color: "var(--nv)" },
+    { id: "NVDA", name: "NVDAx", src: "j", mint: NVDA_MINT,  color: "var(--nv)" },
     { id: "XAUT", name: "XAUt0", src: "j", mint: XAUT_MINT,  color: "var(--xaut)" },
     { id: "BTC",  name: "BTC",   src: "b", sym: "BTCUSDT",   color: "var(--btc)" },
     { id: "ETH",  name: "ETH",   src: "b", sym: "ETHUSDT",   color: "var(--eth)" },
@@ -174,7 +174,7 @@
     { id: "HYPE", name: "HYPE",  src: "b", sym: "HYPEUSDT",  color: "var(--hype)" }
   ];
   var IDS = ["ANT"].concat(COINS.map(function (c) { return c.id; }));
-  function nameOf(id) { for (var i = 0; i < COINS.length; i++) if (COINS[i].id === id) return COINS[i].name; return id; }
+  function nameOf(id) { if (id === "ANT") return "ANTx"; for (var i = 0; i < COINS.length; i++) if (COINS[i].id === id) return COINS[i].name; return id; }
   function pre(id) { return id.toLowerCase() + "_"; }
   var px = {};   // id -> {price, chg}
   var src = { b: { label: "Binance", mode: "ожидание", ok: null, t: null, err: "" },
@@ -188,7 +188,7 @@
   (function () {
     var box = $("coins"), sel = $("lasset");
     function opt(v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); }
-    opt("ANT", "ANT");
+    opt("ANT", "ANTx");
     COINS.forEach(function (c) {
       var k = pre(c.id), g = document.createElement("div"); g.className = "grid";
       g.innerHTML =
@@ -312,7 +312,7 @@
     var svg = $("spark"), NS = "http://www.w3.org/2000/svg";
     while (svg.firstChild) svg.removeChild(svg.firstChild);
     var m = $("chmeta"); m.textContent = "";
-    var series = [["ANTx", hist.slice(-400), "var(--accent)"]].concat(COINS.map(function (c) { return [c.id === "NVDA" ? "NVDAx" : c.name, H[c.id].slice(-400), c.color]; }))
+    var series = [["ANTx", hist.slice(-400), "var(--accent)"]].concat(COINS.map(function (c) { return [c.name, H[c.id].slice(-400), c.color]; }))
       .filter(function (x) { return x[1].length >= 2; });
     if (!series.length) { m.textContent = "Накопление данных…"; return; }
     var W = 600, HH = 130, pad = 8, lo = 0, hi = 0, t0 = Infinity, t1 = 0;
@@ -411,5 +411,5 @@
   render(); drawSpark();
 })();
 </script>
-<script>window.__CF$cv$params={r:'a628ab731da2b825',t:'MTc5NjAyOTMwOQ==',u:'01a22bb06562700aae206c8849084e01',ut:'IWyj1OUW9OIBxm794Mosj.1G9VkMJ5Fip_zc9RA3M2M-1796029310-1.2.1.1-X5BaYigFlJjeFOKKJ7j8TSDOO3BLw4HVgHhMZcg4wt3SwBM.m2LRrYkhL3rLQqPrmq5g6cBCqG9X9mwQdo1.W4VwHvl8rNgWmm9ynZAm09s',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a628ab731da2b825',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
+<script>window.__CF$cv$params={r:'a628c1e89b0a5a7e',t:'MTc5NjAzMDIyOQ==',u:'01a22bbe6efb7673bb84fab19b028a10',ut:'atIOywPYoTC9Wn30uFYaB2vebbUWyTs0cDpjvbw7Fyw-1796030230-1.2.1.1-m1JsPxnKlxlxWIm0_RsdXKQkZ05H0XSn7qKFV.FPUOfVzyJbRSKvM5oqC8XgKPNZvOq3oWNS35AtYJaolR0W3D2cZb65xq.beiBi.FJ7uys',i:60};(function(){if(!document.body)return;var l=window.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/precursor/main.js?ray=a628c1e89b0a5a7e',s=document.createElement('script');s.src=o?new URL(u,o).href:u;document.head.appendChild(s);})();</script></body>
 </html>
