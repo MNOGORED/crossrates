@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Трекер">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e1116">
+<title>РУССКИЕ ГОРКИ - 01.12.2026</title>
+<style>
+  /* Layout: price hero + position card on top, cross-rate table below, session chart between. */
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --fg: #14181f; --muted: #5d6675; --line: #dde1e8;
+    --up: #0b7a43; --down: #b3261e; --accent: #1b5fd1; --nv: #d9730d; --spy: #be123c; --eth: #7c3aed; --xaut: #b8960c; --btc: #0f766e; --sol: #16a34a; --link: #0ea5e9; --near: #475569; --hype: #db2777; --nbis: #0891b2; --usdt: #26a17b; --usdc: #2775ca; --warn: #9a6200; --ref: #8a93a3;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0e1116; --panel: #161b22; --fg: #e6e9ef; --muted: #8b95a5; --line: #262d38;
+      --up: #3ccf7e; --down: #ff6b61; --accent: #6ea3ff; --nv: #ffa94d; --spy: #fb7185; --eth: #b794f6; --xaut: #f2c94c; --btc: #2dd4bf; --sol: #4ade80; --link: #38bdf8; --near: #cbd5e1; --hype: #f472b6; --nbis: #22d3ee; --usdt: #4fd1a5; --usdc: #60a5fa; --warn: #e3b341; --ref: #6b7686; color-scheme: dark; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.45 var(--sans); }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px max(16px, env(safe-area-inset-left, 0px)) 40px; }
+  h1 { font-size: 20px; margin: 0 0 4px; font-weight: 650; }
+  h2 { font-size: 12px; margin: 0 0 10px; font-weight: 600; color: var(--muted); letter-spacing: .03em; }
+  .sub { color: var(--muted); margin: 0 0 16px; }
+  details.coin { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; margin-bottom: 10px; }
+  details.coin > summary { cursor: pointer; padding: 12px 16px; font-weight: 600; }
+  details.coin .grid { margin: 0; padding: 0 12px 12px; }
+  details.coin .card { background: var(--bg); }
+  .summary { margin-bottom: 14px; }
+  .summary .pnl { margin-top: 4px; }
+  .tablecard { margin-bottom: 14px; }
+  th:first-child, td:first-child { position: sticky; left: 0; background: var(--panel); }
+  tr.dim td { color: var(--muted); }
+  .sec { margin: 18px 0 8px; }
+  .status { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; background: var(--panel); border: 1px solid var(--line);
+    border-radius: 8px; padding: 6px 10px; font-size: 13px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .dot.ok { background: var(--up); } .dot.bad { background: var(--down); } .dot.wait { background: var(--warn); }
+  .chip .t { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+  .price { font: 600 40px/1.1 var(--mono); font-variant-numeric: tabular-nums; margin: 2px 0 6px; }
+  .price small { font-size: 16px; color: var(--muted); font-weight: 400; margin-left: 6px; }
+  .chg { font: 600 15px var(--mono); }
+  .up { color: var(--up); } .down { color: var(--down); }
+  dl { display: grid; grid-template-columns: 1fr auto; gap: 7px 14px; margin: 12px 0 0; }
+  dt { color: var(--muted); } dd { margin: 0; text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 4px; }
+  label { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+  input[type="date"] { min-height: 36px; }
+  input { width: 100%; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px;
+    padding: 7px 9px; font: 14px var(--mono); }
+  .pnl { font: 600 24px var(--mono); margin: 10px 0 2px; font-variant-numeric: tabular-nums; }
+  .chartbox { margin-bottom: 14px; }
+  svg { display: block; width: 100%; height: 130px; }
+  .ch-meta { display: flex; flex-wrap: wrap; gap: 4px 18px; color: var(--muted); font-size: 12px; font-family: var(--mono); margin-top: 6px; }
+  .wrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  table { border-collapse: collapse; width: 100%; min-width: 720px; font-variant-numeric: tabular-nums; }
+  th, td { padding: 9px 12px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--line); }
+  th { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  th:first-child, td:first-child { text-align: left; }
+  tr:last-child td { border-bottom: 0; }
+  td { font-family: var(--mono); font-size: 13px; }
+  td:first-child { font-family: var(--sans); font-size: 14px; font-weight: 600; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 14px; max-width: 80ch; }
+  .err { color: var(--down); }
+  .lotscard { margin-bottom: 14px; }
+  select { width: 100%; min-height: 36px; background: var(--bg); color: var(--fg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 14px var(--sans); }
+  .lotform { display: grid; grid-template-columns: .8fr 1.2fr 1fr 1fr auto; gap: 10px; align-items: end; }
+  button { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 9px 16px; font: 600 14px var(--sans); cursor: pointer; }
+  button.x { background: transparent; color: var(--muted); padding: 2px 8px; font-size: 18px; line-height: 1; }
+  .lotlist { margin-top: 10px; display: grid; gap: 8px; }
+  .lot { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+  .lot .l1 { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+  .lot .l2 { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 13px var(--mono); color: var(--muted); margin-top: 4px; }
+  .lot .l2 b { color: var(--fg); font-weight: 600; }
+  .hint { color: var(--muted); font-size: 12px; margin: 4px 0 2px; }
+  html { -webkit-text-size-adjust: 100%; }
+  @media (max-width: 640px) {
+    main { padding-top: max(16px, env(safe-area-inset-top, 0px)); padding-bottom: max(32px, env(safe-area-inset-bottom, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+    h1 { font-size: 19px; }
+    .sub { font-size: 13px; }
+    .chip { font-size: 12px; flex-wrap: wrap; width: 100%; }
+    .price { font-size: 34px; }
+    .pnl { font-size: 20px; }
+    input { font-size: 16px; }
+    .lotform { grid-template-columns: 1fr 1fr; }
+    .lotform > div:nth-child(-n+2) { grid-column: 1 / -1; }
+    .lotform button { grid-column: 1 / -1; padding: 12px; }
+    svg { height: 110px; }
+    .note { font-size: 11px; }
+  }
+
+  /* --- продажа --- */
+  button.sm { background: transparent; color: var(--accent); border: 1px solid var(--line); padding: 4px 10px; font: 600 12px var(--sans); }
+  button.sm:disabled { color: var(--muted); opacity: .4; cursor: default; }
+  button.sell-go { background: var(--down); }
+  .sellhead { margin: 20px 0 8px; }
+  .quick { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; cursor: pointer; font-size: 13px; }
+  input[type="checkbox"] { width: auto; }
+  .lot.sell { border-left: 3px solid var(--down); }
+  .tag { font-size: 11px; font-weight: 700; margin-left: 8px; letter-spacing: .04em; }
+  .tag.sell { color: var(--down); } .tag.cash { color: var(--muted); }
+  table { min-width: 800px; }
+  .lotform.six { grid-template-columns: .8fr 1.1fr 1fr 1fr .9fr auto; }
+  @media (max-width: 640px) { .lotform.six { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>РУССКИЕ ГОРКИ - 01.12.2026</h1>
+  <p class="sub">Цена ANTx, NVDAx, SPCXx (SpaceX), NBIS (Nebius), XAUt0, USDT и USDC (Jupiter), BTC, ETH, SOL, LINK, NEAR, HYPE (Binance)</p>
+
+  <div class="status" id="status"></div>
+
+  <section class="card summary">
+    <h2>Портфель</h2>
+    <div class="pnl" id="t_pnl">—</div>
+    <dl>
+      <dt>Вложено всего</dt><dd id="t_inv">—</dd>
+      <dt>Стоимость сейчас</dt><dd id="t_val">—</dd>
+      <dt>В стейблах (USDT/USDC)</dt><dd id="t_stable">—</dd>
+      <dt>Зафиксировано по продажам</dt><dd id="t_real">—</dd>
+      <dt>Стоимость в BTC</dt><dd id="t_btc">—</dd>
+      <dt>Лучшая монета</dt><dd id="t_best">—</dd>
+      <dt>Худшая монета</dt><dd id="t_worst">—</dd>
+      <dt>Срок держания</dt><dd id="t_held">—</dd>
+    </dl>
+  </section>
+
+  <div class="wrap tablecard">
+    <table>
+      <thead><tr><th>Монета</th><th>Кол-во</th><th>Цена, USD</th><th>За 24ч</th><th>Вложено</th><th>Стоимость</th><th>Прибыль</th><th>Доля</th><th></th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <section class="card chartbox">
+    <h2>Все монеты за этот сеанс, % от старта</h2>
+    <svg id="spark" viewBox="0 0 600 130" preserveAspectRatio="none" role="img" aria-label="График всех монет за сеанс"></svg>
+    <div class="ch-meta" id="chmeta"></div>
+  </section>
+
+  <section class="card lotscard">
+    <h2>Мои покупки</h2>
+    <div class="lotform six">
+      <div><label for="lasset">Монета</label><select id="lasset"></select></div>
+      <div><label for="ldate">Дата покупки</label><input id="ldate" type="date"></div>
+      <div><label for="lusd">Сумма, USD</label><input id="lusd" inputmode="decimal" autocomplete="off" placeholder="100"></div>
+      <div><label for="ltok">Получено токенов</label><input id="ltok" inputmode="decimal" autocomplete="off" placeholder="1.30686 (для USDT/USDC можно пусто)"></div>
+      <div><label for="lpay">Оплата</label><select id="lpay"><option value="">Внешние деньги</option><option value="USDT">USDT</option><option value="USDC">USDC</option></select></div>
+      <button id="ladd" type="button">Добавить</button>
+    </div>
+    <div class="hint" id="lsync"></div><div class="hint" id="lmsg"></div>
+
+    <h2 class="sellhead" id="sellcard">Продажа (учётная: ордера на биржах не отправляются)</h2>
+    <div class="lotform six">
+      <div><label for="sasset">Монета</label><select id="sasset"></select></div>
+      <div><label for="sdate">Дата продажи</label><input id="sdate" type="date"></div>
+      <div><label for="stok">Продано токенов</label><input id="stok" inputmode="decimal" autocomplete="off" placeholder="0.5"></div>
+      <div><label for="sprice">Цена продажи, USD за 1</label><input id="sprice" inputmode="decimal" autocomplete="off" placeholder="текущая"></div>
+      <div><label for="sto">Получено в</label><select id="sto"><option value="USDT">USDT</option><option value="USDC">USDC</option></select></div>
+      <button id="sadd" type="button" class="sell-go">Записать продажу</button>
+    </div>
+    <div class="quick" id="squick">
+      <button type="button" class="sm" data-p="25">25%</button><button type="button" class="sm" data-p="50">50%</button><button type="button" class="sm" data-p="75">75%</button><button type="button" class="sm" data-p="100">Вся позиция</button>
+    </div>
+    <div class="hint" id="spreview"></div><div class="hint" id="smsg"></div>
+
+    <h2 class="sellhead">Журнал сделок</h2>
+    <div class="lotlist" id="lots"></div>
+  </section>
+
+  <h2 class="sec">Подробно по монетам</h2>
+  <details class="coin"><summary>ANTx</summary>
+  <div class="grid">
+    <section class="card">
+      <h2>ANTx сейчас</h2>
+      <div class="price" id="price">—<small>USD</small></div>
+      <div class="chg" id="chg">—</div>
+      <dl>
+        <dt>К цене размещения $83</dt><dd id="vsIpo">—</dd>
+        <dt>К средней цене входа</dt><dd id="vsEntry">—</dd>
+        <dt>Максимум / минимум за сеанс</dt><dd id="hilo">—</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Моя позиция ANTx</h2>
+      <div class="pnl" id="pnl">—</div>
+      <dl>
+        <dt>Количество</dt><dd id="qty">—</dd>
+        <dt>Стоимость позиции</dt><dd id="value">—</dd>
+        <dt>Средняя цена входа</dt><dd id="entry">—</dd>
+        <dt>Стоимость в BTC</dt><dd id="valBtc">—</dd>
+        <dt>Зафиксировано (продажи)</dt><dd id="real">—</dd>
+        <dt>Срок держания</dt><dd id="held">—</dd>
+      </dl>
+    </section>
+  </div>
+  </details>
+  <div id="coins"></div>
+
+  <p class="note">Сделки хранятся на сервере этого сайта (с резервными копиями) и дублируются в браузере; доступ к странице только после входа. ANTx торгуется с небольшой ликвидностью и высокой концентрацией держателей. Это токен на Solana, а не котировка Nasdaq. Продажи учётные: реальные ордера не отправляются, результат считается по средней цене входа. Выручка от продажи записывается в USDT или USDC (1 токен = 1 USD) и может быть источником следующих покупок.</p>
+</main>
+
+<script>
+(function () {
+  "use strict";
+  var IPO = 83;
+  var ANT_MINT = "XsYzw7XHj8K2WHeoeNQVyevMmzjzXfcJ8tQ4FmdN1DL";
+  var NVDA_MINT = "Xsc9qvGR1efVDFGLrVsmkzv3qi45LTBjeUKSPmx9qEh";
+  var SPCX_MINT = "Xs3oZwbHvqis4NYcf4YKWmEia2eC84wSiVrcYcTqpH8";
+  var XAUT_MINT = "AymATz4TCL9sWNEEV9Kvyz45CHVhDZ6kUgjTJPzLpU9P";
+  // NBIS: Nebius Group N.V. (Backpack Securities), самый ликвидный токен NBIS на Jupiter. xStock NBISx (Xsii5eERa2sKFyTHQqdYxpxL5xoUSLVurzHeqBEMBho) почти без ликвидности.
+  var NBIS_MINT = "NBiSF3UaVUFtRzHwAfxyHsBCAZWGEKnMpewAE4oh7BG";
+  var USDT_MINT = "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB";
+  var USDC_MINT = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+  // Порядок = порядок карточек на странице (после ANT)
+  var COINS = [
+    { id: "NVDA", name: "NVDAx", src: "j", mint: NVDA_MINT,  color: "var(--nv)" },
+    { id: "SPCX", name: "SPCXx", src: "j", mint: SPCX_MINT,  color: "var(--spy)" },
+    { id: "NBIS", name: "NBIS",  src: "j", mint: NBIS_MINT,  color: "var(--nbis)" },
+    { id: "XAUT", name: "XAUt0", src: "j", mint: XAUT_MINT,  color: "var(--xaut)" },
+    { id: "BTC",  name: "BTC",   src: "b", sym: "BTCUSDT",   color: "var(--btc)" },
+    { id: "ETH",  name: "ETH",   src: "b", sym: "ETHUSDT",   color: "var(--eth)" },
+    { id: "SOL",  name: "SOL",   src: "b", sym: "SOLUSDT",   color: "var(--sol)" },
+    { id: "LINK", name: "LINK",  src: "b", sym: "LINKUSDT",  color: "var(--link)" },
+    { id: "NEAR", name: "NEAR",  src: "b", sym: "NEARUSDT",  color: "var(--near)" },
+    { id: "HYPE", name: "HYPE",  src: "b", sym: "HYPEUSDT",  color: "var(--hype)" },
+    { id: "USDT", name: "USDT",  src: "j", mint: USDT_MINT,  color: "var(--usdt)", stable: true },
+    { id: "USDC", name: "USDC",  src: "j", mint: USDC_MINT,  color: "var(--usdc)", stable: true }
+  ];
+  var IDS = ["ANT"].concat(COINS.map(function (c) { return c.id; }));
+  function nameOf(id) { if (id === "ANT") return "ANTx"; for (var i = 0; i < COINS.length; i++) if (COINS[i].id === id) return COINS[i].name; return id; }
+  function pre(id) { return id.toLowerCase() + "_"; }
+  var px = {};   // id -> {price, chg}
+  var src = { b: { label: "Binance", mode: "ожидание", ok: null, t: null, err: "" },
+              j: { label: "Jupiter", mode: "ожидание", ok: null, t: null, err: "" } };
+  var hist = [], H = { ANT: hist }; // session points {t, p} per asset
+  COINS.forEach(function (c) { H[c.id] = []; });
+  function pushH(id, p) { var h = H[id]; h.push({ t: Date.now(), p: p }); if (h.length > 2000) h.shift(); }
+  var $ = function (id) { return document.getElementById(id); };
+
+  // ---------- cards and form ----------
+  (function () {
+    var box = $("coins"), sel = $("lasset");
+    function opt(v, t) { var o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); if (!isStable(v)) $("sasset").appendChild(o.cloneNode(true)); }
+    opt("ANT", "ANTx");
+    COINS.forEach(function (c) {
+      var k = pre(c.id), g = document.createElement("div"); g.className = "grid";
+      var det = document.createElement("details"); det.className = "coin";
+      var sm = document.createElement("summary"); sm.textContent = c.name; det.appendChild(sm);
+      g.innerHTML =
+        '<section class="card"><h2>' + c.name + ' сейчас</h2>' +
+        '<div class="price" id="' + k + 'price">—<small>USD</small></div><div class="chg" id="' + k + 'chg">—</div>' +
+        '<dl><dt>К средней цене входа</dt><dd id="' + k + 'vsEntry">—</dd></dl></section>' +
+        '<section class="card"><h2>Моя позиция ' + c.name + '</h2><div class="pnl" id="' + k + 'pnl">—</div>' +
+        '<dl><dt>Количество</dt><dd id="' + k + 'qty">—</dd>' +
+        '<dt>Стоимость позиции</dt><dd id="' + k + 'value">—</dd>' +
+        '<dt>Средняя цена входа</dt><dd id="' + k + 'entry">—</dd>' +
+        '<dt>Стоимость в BTC</dt><dd id="' + k + 'valBtc">—</dd>' +
+        '<dt>Зафиксировано (продажи)</dt><dd id="' + k + 'real">—</dd>' +
+        '<dt>Срок держания</dt><dd id="' + k + 'held">—</dd></dl></section>';
+      det.appendChild(g); box.appendChild(det); opt(c.id, c.name);
+    });
+  })();
+
+  (function () {
+    var tb = $("tbody");
+    IDS.forEach(function (id) {
+      var tr = document.createElement("tr"), k = "r_" + id + "_";
+      tr.innerHTML = '<td>' + nameOf(id) + '</td><td id="' + k + 'n">—</td><td id="' + k + 'p">—</td><td id="' + k + 'c">—</td><td id="' + k + 'i">—</td><td id="' + k + 'v">—</td><td id="' + k + 'l">—</td><td id="' + k + 's">—</td><td>' + (isStable(id) ? "" : '<button type="button" class="sm" id="' + k + 'b">Продать</button>') + '</td>';
+      tb.appendChild(tr);
+      if ($(k + "b")) $(k + "b").addEventListener("click", function () { goSell(id); });
+    });
+  })();
+
+  // ---------- storage (optional) ----------
+  function load(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function keyOf(l) { return [l.a, l.d, l.usd, l.tok, l.s ? 1 : 0, l.c ? 1 : 0, l.g || ""].join("|"); }
+  function normLots(arr) {
+    if (!Array.isArray(arr)) return [];
+    return arr.filter(function (l) { return l && isFinite(l.usd) && isFinite(l.tok) && l.tok > 0; })
+      .map(function (l) { if (!l.id) l.id = newId(); return l; });
+  }
+  var lots = [];
+  try { lots = normLots(JSON.parse(load("ant_lots", "[]"))); } catch (e) { lots = []; }
+  function sortLots() { lots.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (a.s ? 1 : 0) - (b.s ? 1 : 0); }); }
+  // ---- синхронизация с сервером: сделки хранятся на сервере (data.json + резервные копии), локально — только копия
+  var srvRev = null, pushing = false, dirty = false;
+  function setSync(t, bad) { var el = $("lsync"); if (el) { el.textContent = t + " · " + PAGE_V; el.style.color = bad ? "var(--down)" : ""; } }
+  function apiFetch(url, opt) {
+    opt = opt || {}; var c = new AbortController(); var to = setTimeout(function () { c.abort(); }, 8000); opt.signal = c.signal; opt.cache = "no-store";
+    return fetch(url, opt).finally(function () { clearTimeout(to); });
+  }
+  function pushLots() {
+    if (pushing) { dirty = true; return; }
+    if (srvRev === null) { setSync("Нет связи с сервером. Сделки сохранены только в этом браузере, повторю попытку.", true); return; }
+    pushing = true; dirty = false;
+    apiFetch("api/lots", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rev: srvRev, lots: lots }) })
+      .then(function (r) { return r.json().then(function (j) { return { st: r.status, j: j }; }); })
+      .then(function (o) {
+        pushing = false;
+        if (o.st === 200) { srvRev = o.j.rev; setSync("Сделки сохранены на сервере ✓ " + new Date().toLocaleTimeString("ru-RU", { hour12: false })); if (dirty) pushLots(); }
+        else if (o.st === 409) { // на сервере новее: объединяем и отправляем снова
+          mergeIn(o.j.lots); srvRev = o.j.rev; saveLocal(); render(); pushLots();
+        } else throw new Error("HTTP " + o.st);
+      })
+      .catch(function (e) { pushing = false; setSync("Не удалось сохранить на сервере (" + ((e && e.message) || e) + "). Сохранено в этом браузере, повторю.", true); setTimeout(pushLots, 5000); });
+  }
+  function mergeIn(arr) {
+    var have = {}, haveK = {};
+    lots.forEach(function (l) { have[l.id] = 1; haveK[keyOf(l)] = 1; });
+    normLots(arr).forEach(function (l) { if (!have[l.id] && !haveK[keyOf(l)]) { lots.push(l); have[l.id] = 1; haveK[keyOf(l)] = 1; } });
+    sortLots();
+  }
+  function saveLocal() { save("ant_lots", JSON.stringify(lots)); }
+  function saveLots() { saveLocal(); pushLots(); }
+  function pullLots() {
+    apiFetch("api/lots").then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (j) {
+        var firstTime = load("ant_synced", "") !== "1";
+        if (firstTime || (!j.saved && lots.length)) { mergeIn(j.lots); } // первый запуск на устройстве: ничего не теряем, объединяем
+        else if (!dirty && !pushing) { lots = normLots(j.lots); sortLots(); } // дальше сервер главный
+        srvRev = j.rev; save("ant_synced", "1"); saveLocal(); render();
+        if (firstTime || (!j.saved && lots.length) || lots.length !== (j.lots || []).length) pushLots(); else setSync("Сделки на сервере ✓ (" + lots.length + ", ревизия " + j.rev + ")");
+      })
+      .catch(function (e) { setSync("Нет связи с сервером (" + ((e && e.message) || e) + "). Показаны сделки из этого браузера.", true); setTimeout(pullLots, 5000); });
+  }
+  var PAGE_V = "v8";
+  function syncPoll() { // подтягиваем изменения с других устройств
+    if (pushing || dirty || srvRev === null) return;
+    apiFetch("api/lots").then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (!j || !j.saved || pushing || dirty || j.rev === srvRev) return;
+      lots = normLots(j.lots); sortLots(); srvRev = j.rev; saveLocal(); render();
+      setSync("Сделки обновлены с сервера ✓ (" + lots.length + ", ревизия " + j.rev + ")");
+    }).catch(function () {});
+  }
+  setInterval(syncPoll, 10000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) syncPoll(); });
+  window.addEventListener("focus", syncPoll);
+  function assetOf(l) { return IDS.indexOf(l.a) >= 0 ? l.a : "ANT"; }
+  function lotsOf(a) { return lots.filter(function (l) { return assetOf(l) === a; }); }
+  // Учёт по средней цене: покупка увеличивает вложенное и количество, продажа списывает долю себестоимости.
+  var rz = {}; // id продажи -> зафиксированный результат
+  function sums(a) {
+    var inv = 0, tk = 0, real = 0, proc = 0, L = lotsOf(a);
+    L.forEach(function (l) {
+      if (l.s) {
+        var q = Math.min(l.tok, tk), cost = tk > 0 ? inv * q / tk : 0;
+        rz[l.id] = l.usd - cost; real += l.usd - cost; proc += l.usd;
+        inv -= cost; tk -= q;
+      } else { inv += l.usd; tk += l.tok; }
+    });
+    if (tk < 1e-7) { tk = 0; inv = 0; }
+    return { inv: inv, tk: tk, n: L.length, has: tk > 0, real: real, proc: proc };
+  }
+  function fmtDate(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ""); return m ? m[3] + "." + m[2] + "." + m[1] : "без даты"; }
+  function qty(x) {
+    if (x == null || !isFinite(x)) return "—";
+    var d = x >= 1000 ? 2 : x >= 1 ? 4 : 6;
+    return x.toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: d });
+  }
+  function isStable(id) { for (var i = 0; i < COINS.length; i++) if (COINS[i].id === id) return !!COINS[i].stable; return false; }
+  function parseNum(v) { var x = parseFloat(String(v).replace(",", ".")); return isFinite(x) && x > 0 ? x : null; }
+  $("ladd").addEventListener("click", function () {
+    var d = $("ldate").value, u = parseNum($("lusd").value), t = parseNum($("ltok").value), msg = $("lmsg");
+    if (t == null && u != null && isStable($("lasset").value) && !String($("ltok").value).trim()) t = u; // USDT/USDC: токенов столько же, сколько долларов
+    if (!d) { msg.textContent = "Укажите дату покупки."; return; }
+    if (u == null || t == null) { msg.textContent = "Сумма и число токенов должны быть больше нуля."; return; }
+    var pay = $("lpay").value, asset = IDS.indexOf($("lasset").value) >= 0 ? $("lasset").value : "ANT", gid = pay ? newId() : null;
+    if (pay) {
+      var Sp = sums(pay), Lp = lotsOf(pay);
+      if (isStable(asset)) { msg.textContent = "Стейблкоин нельзя оплатить стейблкоином. Выберите оплату «Внешние деньги»."; return; }
+      if (!Sp.has || u > Sp.tk + 1e-7) { msg.textContent = "Недостаточно " + pay + ": в наличии " + qty(Sp.tk) + "."; return; }
+      if (Lp.length && d < Lp[0].d) { msg.textContent = "Дата покупки раньше появления " + pay + " в учёте (" + fmtDate(Lp[0].d) + ")."; return; }
+    }
+    var nl = { id: newId(), a: asset, d: d, usd: u, tok: t };
+    if (pay) { nl.c = 1; nl.from = pay; nl.g = gid; }
+    lots.push(nl);
+    if (pay) lots.push({ id: newId(), a: pay, d: d, usd: u, tok: Math.min(u, sums(pay).tk), s: 1, h: 1, g: gid }); // списание USDT/USDC 1:1 к доллару
+    sortLots();
+    saveLots();
+    $("lusd").value = ""; $("ltok").value = ""; $("lpay").value = "";
+    msg.textContent = "";
+    render();
+  });
+
+  // ---------- продажа (учётная, реальные ордера не отправляются) ----------
+  var sTouched = false;
+  function todayIso() { var d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function numStr(x) { return String(Number(x.toFixed(8))); }
+  function livePrice(a) { var q = px[a]; return q && q.price != null && isFinite(q.price) ? q.price : null; }
+  function cashInfo() {
+    var ext = 0, real = 0, sold = false;
+    IDS.forEach(function (id) { var S = sums(id); if (!isStable(id)) real += S.real; });
+    lots.forEach(function (l) { if (!l.s && !l.c) ext += l.usd; if (l.s && !l.h) sold = true; });
+    return { ext: ext, real: real, sold: sold };
+  }
+  function fillSellPrice(force) {
+    var el = $("sprice"); if (!el || (sTouched && !force)) return;
+    var p = livePrice($("sasset").value); if (p != null) el.value = numStr(p);
+  }
+  function updSell() {
+    fillSellPrice(false);
+    var a = $("sasset").value, S = sums(a), q = parseNum($("stok").value), p = parseNum($("sprice").value), t;
+    if (!S.has) t = "Нет позиции " + nameOf(a);
+    else {
+      t = "В наличии: " + qty(S.tk) + " " + nameOf(a) + " · средняя цена входа " + pr(S.inv / S.tk) + " USD";
+      if (q != null && p != null) {
+        var qq = Math.min(q, S.tk), cost = S.inv * qq / S.tk, got = q * p;
+        t += " · выручка " + usd(got, 2) + " " + $("sto").value + " · результат " + sgn(got - cost, 2, " USD") + " (" + sgn((got / cost - 1) * 100, 2, "%") + ")";
+      }
+    }
+    $("spreview").textContent = t;
+  }
+  function goSell(id) {
+    $("sasset").value = id; sTouched = false; $("stok").value = ""; fillSellPrice(true); updSell();
+    var c = $("sellcard"); if (c.scrollIntoView) c.scrollIntoView({ behavior: "smooth", block: "center" });
+    $("stok").focus();
+  }
+  $("sdate").value = todayIso();
+  $("sasset").addEventListener("change", function () { sTouched = false; $("stok").value = ""; fillSellPrice(true); updSell(); });
+  $("stok").addEventListener("input", updSell);
+  $("sprice").addEventListener("input", function () { sTouched = true; updSell(); });
+  Array.prototype.forEach.call(document.querySelectorAll("#squick button"), function (b) {
+    b.addEventListener("click", function () {
+      var S = sums($("sasset").value); if (!S.has) return;
+      var pc = parseFloat(b.getAttribute("data-p")); $("stok").value = numStr(pc >= 100 ? S.tk : S.tk * pc / 100); updSell();
+    });
+  });
+  $("sadd").addEventListener("click", function () {
+    var a = $("sasset").value, d = $("sdate").value, q = parseNum($("stok").value), p = parseNum($("sprice").value), msg = $("smsg");
+    var S = sums(a), L = lotsOf(a);
+    if (!d) { msg.textContent = "Укажите дату продажи."; return; }
+    if (q == null || p == null) { msg.textContent = "Количество и цена продажи должны быть больше нуля."; return; }
+    if (!S.has) { msg.textContent = "Нет позиции " + nameOf(a) + ": продавать нечего."; return; }
+    if (q > S.tk + 1e-7) { msg.textContent = "Нельзя продать больше, чем есть: " + qty(S.tk) + " " + nameOf(a) + "."; return; }
+    if (L.length && d < L[0].d) { msg.textContent = "Дата продажи раньше первой покупки (" + fmtDate(L[0].d) + ")."; return; }
+    if (q > S.tk) q = S.tk;
+    var to = $("sto").value, got = Math.round(q * p * 1e8) / 1e8, gid = newId();
+    lots.push({ id: newId(), a: a, d: d, usd: got, tok: q, s: 1, to: to, g: gid });
+    lots.push({ id: newId(), a: to, d: d, usd: got, tok: got, c: 1, h: 1, g: gid }); // выручка приходит в USDT/USDC 1:1 к доллару
+    sortLots(); saveLots();
+    $("stok").value = ""; sTouched = false;
+    msg.textContent = "Продажа записана: получено " + usd(q * p, 2) + " " + to + ".";
+    render();
+  });
+
+  // ---------- format ----------
+  function pr(x) { return x == null || !isFinite(x) ? "—" : usd(x, x >= 10 ? 2 : x >= 1 ? 3 : 5); }
+  function usd(x, d) { return x == null || !isFinite(x) ? "—" : x.toLocaleString("en-US", { minimumFractionDigits: d == null ? 2 : d, maximumFractionDigits: d == null ? 2 : d }); }
+  function sgn(x, d, suf) { if (x == null || !isFinite(x)) return "—"; return (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(d) + (suf || ""); }
+  function ratio(x) {
+    if (x == null || !isFinite(x)) return "—";
+    if (x >= 1000) return x.toFixed(1);
+    if (x >= 100) return x.toFixed(2);
+    if (x >= 1) return x.toFixed(3);
+    if (x >= 0.01) return x.toFixed(4);
+    return x.toPrecision(3);
+  }
+  function hms(ts) { return ts ? new Date(ts).toLocaleTimeString("ru-RU", { hour12: false }) : "—"; }
+  function cls(el, x) { el.className = (el.className || "").replace(/\b(up|down)\b/g, "").trim() + (x == null ? "" : (x >= 0 ? " up" : " down")); }
+  function setText(id, t, signed) { var el = $(id); if (el.textContent !== t) el.textContent = t; if (signed !== undefined) cls(el, signed); }
+
+  function renderLots(p) {
+    var box = $("lots"); box.textContent = "";
+    IDS.forEach(function (id) { sums(id); });
+    lots.forEach(function (l, i) {
+      if (l.h) return; // технические записи USDT/USDC показываем внутри основной сделки
+      var aa = assetOf(l), isS = !!l.s;
+      var row = document.createElement("div"); row.className = "lot" + (isS ? " sell" : "");
+      var l1 = document.createElement("div"); l1.className = "l1";
+      var dt = document.createElement("span"); dt.textContent = fmtDate(l.d);
+      if (isS || l.c) { var tag = document.createElement("span"); tag.className = "tag " + (isS ? "sell" : "cash"); tag.textContent = isS ? "ПРОДАЖА " + nameOf(aa) : "оплачено " + (l.from || "USDT"); dt.appendChild(tag); }
+      var del = document.createElement("button"); del.type = "button"; del.className = "x"; del.textContent = "×"; del.setAttribute("aria-label", isS ? "Удалить продажу" : "Удалить покупку");
+      del.addEventListener("click", function () {
+        if (!confirm(isS ? "Удалить эту продажу вместе с начисленными " + (l.to || "USDT") + "?" : "Удалить эту покупку" + (l.c ? " и вернуть " + (l.from || "USDT") + "?" : "? Продажи этой монеты пересчитаются."))) return;
+        lots = lots.filter(function (x) { return x !== l && !(l.g && x.g === l.g); }); saveLots(); render();
+      });
+      l1.appendChild(dt); l1.appendChild(del);
+      var l2 = document.createElement("div"); l2.className = "l2";
+      function span(txt, b) { var s2 = document.createElement("span"); if (b) { var bb = document.createElement("b"); bb.textContent = b; s2.appendChild(bb); s2.appendChild(document.createTextNode(txt)); } else s2.textContent = txt; return s2; }
+      if (isS) {
+        var rr = rz[l.id], cost = l.usd - rr;
+        l2.appendChild(span(" USD → " + (l.to || "USDT"), usd(l.usd, 2)));
+        l2.appendChild(span(" " + nameOf(aa), qty(l.tok)));
+        l2.appendChild(span("", "цена " + pr(l.usd / l.tok)));
+        var rs = span(" " + sgn(rr, 2, " USD"), sgn(cost > 0 ? (l.usd / cost - 1) * 100 : NaN, 2, "%"));
+        rs.className = rr >= 0 ? "up" : "down"; rs.firstChild.style.color = "inherit"; l2.appendChild(rs);
+      } else {
+        l2.appendChild(span(" USD", usd(l.usd, 2)));
+        l2.appendChild(span(" " + nameOf(aa), l.tok.toString()));
+        l2.appendChild(span("", "вход " + pr(l.usd / l.tok)));
+        var lp = livePrice(aa);
+        if (lp != null && !(sums(aa).proc > 0)) { // после продаж доход по отдельной покупке уже не показываем
+          var pv = lp * l.tok - l.usd;
+          var r = span(" " + sgn(pv, 2, " USD"), sgn((lp * l.tok / l.usd - 1) * 100, 2, "%"));
+          r.className = pv >= 0 ? "up" : "down"; r.firstChild.style.color = "inherit";
+          l2.appendChild(r);
+        }
+      }
+      row.appendChild(l1); row.appendChild(l2); box.appendChild(row);
+    });
+  }
+
+  function fillPos(asset, p, pre, btc) {
+    var S = sums(asset), L = lotsOf(asset); var tk = S.has ? S.tk : null, inv = S.has ? S.inv : null;
+    var entry = (tk && inv != null) ? inv / tk : null;
+    setText(pre + "entry", entry == null ? "—" : pr(entry) + " USD");
+    setText(pre + "vsEntry", (p == null || entry == null) ? "—" : sgn((p / entry - 1) * 100, 2, "%") + " (" + sgn(p - entry, p - entry > -10 && p - entry < 10 ? 3 : 2) + " USD)", (p == null || entry == null) ? null : p - entry);
+    var val = (p != null && tk != null) ? p * tk : null;
+    var pnl = (val != null && inv != null) ? val - inv : null;
+    setText(pre + "qty", tk == null ? (S.n ? "0 " + nameOf(asset) : "—") : qty(tk) + " " + nameOf(asset));
+    setText(pre + "value", val == null ? "—" : usd(val, 2) + " USD");
+    var closed = S.n && !S.has;
+    setText(pre + "pnl", pnl == null ? (S.has ? "—" : closed ? "Позиция закрыта" + (S.proc ? " · зафиксировано " + sgn(S.real, 2, " USD") : "") : "Нет покупок " + nameOf(asset) + ". Добавьте ниже") : sgn(pnl, 2, " USD") + (inv ? "  (" + sgn(pnl / inv * 100, 2, "%") + ")" : ""), pnl == null && closed && S.proc ? S.real : pnl);
+    setText(pre + "real", S.proc ? sgn(S.real, 2, " USD") : "—", S.proc ? S.real : null);
+    setText(pre + "valBtc", (val != null && btc) ? (val / btc).toPrecision(4) + " BTC" : "—");
+    if (S.has && L[0].d) {
+      var days = Math.max(0, Math.floor((Date.now() - new Date(L[0].d + "T00:00:00").getTime()) / 86400000));
+      setText(pre + "held", days + " дн. (с " + fmtDate(L[0].d) + ")");
+    } else setText(pre + "held", "—");
+  }
+
+  function renderTable(btc) {
+    var tVal = 0, complete = true, best = null, worst = null, info = {};
+    IDS.forEach(function (id) {
+      var S = sums(id), q = px[id], p = q ? q.price : null;
+      var val = (S.has && p != null) ? p * S.tk : null;
+      info[id] = { S: S, p: p, q: q, val: val };
+      if (S.has) { if (val == null) complete = false; else tVal += val; }
+      if (S.has && val != null && S.inv > 0 && !isStable(id)) {
+        var pc = (val / S.inv - 1) * 100;
+        if (!best || pc > best.pc) best = { id: id, pc: pc };
+        if (!worst || pc < worst.pc) worst = { id: id, pc: pc };
+      }
+    });
+    IDS.forEach(function (id) {
+      var o = info[id], k = "r_" + id + "_", S = o.S, ch = o.q && o.q.chg != null && isFinite(o.q.chg) ? o.q.chg : null;
+      setText(k + "n", S.has ? qty(S.tk) : "—");
+      setText(k + "p", pr(o.p));
+      setText(k + "c", ch == null ? "—" : sgn(ch, 2, "%"), ch);
+      setText(k + "i", S.has ? usd(S.inv, 2) : "—");
+      setText(k + "v", o.val == null ? "—" : usd(o.val, 2));
+      var pnl = o.val != null ? o.val - S.inv : null;
+      setText(k + "l", pnl == null ? "—" : sgn(pnl, 2) + " (" + sgn(pnl / S.inv * 100, 2, "%") + ")", pnl);
+      setText(k + "s", (o.val != null && complete && tVal > 0) ? (o.val / tVal * 100).toFixed(1) + "%" : "—");
+      $(k + "p").parentNode.className = S.has ? "" : "dim";
+      if ($(k + "b")) $(k + "b").disabled = !S.has;
+    });
+    // «Вложено всего» = деньги, внесённые извне (покупки не за USDT/USDC). «Стоимость сейчас» = все позиции, включая USDT/USDC.
+    var cs = cashInfo(), any = cs.ext > 0, tot = tVal, tp = (any && complete) ? tot - cs.ext : null;
+    setText("t_inv", any ? usd(cs.ext, 2) + " USD" : "—");
+    setText("t_val", (any && complete) ? usd(tot, 2) + " USD" : "—");
+    var stv = 0, stAny = false; IDS.forEach(function (id) { if (isStable(id) && info[id].S.has && info[id].val != null) { stv += info[id].val; stAny = true; } });
+    setText("t_stable", stAny ? usd(stv, 2) + " USD" : "—");
+    setText("t_real", cs.sold ? sgn(cs.real, 2, " USD") : "—", cs.sold ? cs.real : null);
+    setText("t_pnl", tp == null ? (any ? "—" : "Нет покупок. Добавьте ниже") : sgn(tp, 2, " USD") + "  (" + sgn(tp / cs.ext * 100, 2, "%") + ")", tp);
+    setText("t_btc", (any && complete && btc) ? (tot / btc).toPrecision(4) + " BTC" : "—");
+    setText("t_best", best ? nameOf(best.id) + " " + sgn(best.pc, 2, "%") : "—", best ? best.pc : null);
+    setText("t_worst", worst ? nameOf(worst.id) + " " + sgn(worst.pc, 2, "%") : "—", worst ? worst.pc : null);
+    if (lots.length && lots[0].d) {
+      var days = Math.max(0, Math.floor((Date.now() - new Date(lots[0].d + "T00:00:00").getTime()) / 86400000));
+      setText("t_held", days + " дн. (с " + fmtDate(lots[0].d) + ")");
+    } else setText("t_held", "—");
+  }
+
+  function render() {
+    var a = px.ANT, p = a ? a.price : null;
+    // hero
+    $("price").firstChild.nodeValue = p == null ? "—" : usd(p, 2);
+    setText("chg", a && a.chg != null ? sgn(a.chg, 2, "% за 24ч") : "—", a ? a.chg : null);
+    setText("vsIpo", p == null ? "—" : sgn((p / IPO - 1) * 100, 2, "%") + " (" + sgn(p - IPO, 2) + " USD)", p == null ? null : p - IPO);
+    var btc = px.BTC ? px.BTC.price : null;
+    fillPos("ANT", p, "", btc);
+    COINS.forEach(function (c) {
+      var q = px[c.id], cp = q ? q.price : null, k = pre(c.id);
+      $(k + "price").firstChild.nodeValue = cp == null ? "—" : pr(cp);
+      setText(k + "chg", q && q.chg != null && isFinite(q.chg) ? sgn(q.chg, 2, "% за 24ч") : "—", q && q.chg != null && isFinite(q.chg) ? q.chg : null);
+      fillPos(c.id, cp, k, btc);
+    });
+    renderLots(p);
+    renderTable(btc);
+    updSell();
+    renderStatus();
+  }
+
+  // ---------- sparkline ----------
+  function drawSpark() {
+    var svg = $("spark"), NS = "http://www.w3.org/2000/svg";
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var m = $("chmeta"); m.textContent = "";
+    var series = [["ANTx", hist.slice(-400), "var(--accent)"]].concat(COINS.filter(function (c) { return !c.stable; }).map(function (c) { return [c.name, H[c.id].slice(-400), c.color]; }))
+      .filter(function (x, i) { return x[1].length >= 2; });
+    if (!series.length) { m.textContent = "Накопление данных…"; return; }
+    var W = 600, HH = 130, pad = 8, lo = 0, hi = 0, t0 = Infinity, t1 = 0;
+    series.forEach(function (x) {
+      var base = x[1][0].p;
+      x[1].forEach(function (q) { q.c = (q.p / base - 1) * 100; lo = Math.min(lo, q.c); hi = Math.max(hi, q.c); });
+      t0 = Math.min(t0, x[1][0].t); t1 = Math.max(t1, x[1][x[1].length - 1].t);
+    });
+    if (hi - lo < 0.1) { hi += 0.05; lo -= 0.05; }
+    function X(t) { return pad + (t - t0) / Math.max(1, t1 - t0) * (W - 2 * pad); }
+    function Y(v) { return HH - pad - (v - lo) / (hi - lo) * (HH - 2 * pad); }
+    var z = document.createElementNS(NS, "line");
+    z.setAttribute("x1", pad); z.setAttribute("x2", W - pad); z.setAttribute("y1", Y(0)); z.setAttribute("y2", Y(0));
+    z.setAttribute("stroke", "var(--ref)"); z.setAttribute("stroke-dasharray", "4 4"); z.setAttribute("stroke-width", "1");
+    z.setAttribute("vector-effect", "non-scaling-stroke"); svg.appendChild(z);
+    series.forEach(function (x) {
+      var pts = x[1];
+      var d = pts.map(function (q, i) { return (i ? "L" : "M") + X(q.t).toFixed(1) + " " + Y(q.c).toFixed(1); }).join(" ");
+      var path = document.createElementNS(NS, "path");
+      path.setAttribute("d", d); path.setAttribute("fill", "none"); path.setAttribute("stroke", x[2]);
+      path.setAttribute("stroke-width", "2"); path.setAttribute("vector-effect", "non-scaling-stroke");
+      path.setAttribute("stroke-linejoin", "round"); svg.appendChild(path);
+      var last = pts[pts.length - 1];
+      var c = document.createElementNS(NS, "circle");
+      c.setAttribute("cx", X(last.t)); c.setAttribute("cy", Y(last.c)); c.setAttribute("r", "3.5"); c.setAttribute("fill", x[2]);
+      svg.appendChild(c);
+      var sp = document.createElement("span"); sp.style.color = x[2]; sp.style.fontWeight = "700";
+      sp.textContent = "● " + x[0] + " " + pr(last.p) + " (" + sgn(last.c, 2, "%") + ")"; m.appendChild(sp);
+    });
+    var i0 = document.createElement("span"); i0.textContent = "начало " + hms(t0); m.appendChild(i0);
+    var mx = Math.max.apply(null, hist.map(function (d) { return d.p; })), mn = Math.min.apply(null, hist.map(function (d) { return d.p; }));
+    if (hist.length) setText("hilo", usd(mx, 2) + " / " + usd(mn, 2));
+  }
+
+  function renderStatus() {
+    var box = $("status"); box.textContent = "";
+    ["b", "j"].forEach(function (k) {
+      var s = src[k], stale = s.t && Date.now() - s.t > 20000;
+      var chip = document.createElement("div"); chip.className = "chip";
+      var dot = document.createElement("span"); dot.className = "dot " + (s.ok === null ? "wait" : (s.ok && !stale ? "ok" : "bad"));
+      var b = document.createElement("b"); b.textContent = s.label;
+      var m = document.createElement("span"); m.textContent = s.mode;
+      var t = document.createElement("span"); t.className = "t"; t.textContent = s.t ? "обновлено " + hms(s.t) : "нет данных";
+      chip.appendChild(dot); chip.appendChild(b); chip.appendChild(m); chip.appendChild(t);
+      if (s.err) { var e = document.createElement("span"); e.className = "err"; e.textContent = "(" + s.err + ")"; chip.appendChild(e); }
+      if (stale) { var w = document.createElement("span"); w.className = "err"; w.textContent = "данные устарели"; chip.appendChild(w); }
+      box.appendChild(chip);
+    });
+  }
+
+  // ---------- Binance (REST every 3 s, fallback hosts) ----------
+  function tmo(ms) { var c = new AbortController(); setTimeout(function () { c.abort(); }, ms); return c.signal; }
+  var BH = ["https://data-api.binance.vision", "https://api.binance.com", "https://api1.binance.com"];
+  var bSyms = COINS.filter(function (o) { return o.src === "b"; });
+  var bBy = {}; bSyms.forEach(function (o) { bBy[o.sym] = o; });
+  function bPoll(i) {
+    i = i || 0;
+    var q = encodeURIComponent(JSON.stringify(bSyms.map(function (o) { return o.sym; })));
+    fetch(BH[i] + "/api/v3/ticker/24hr?symbols=" + q, { signal: tmo(5000) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (arr) {
+        arr.forEach(function (o) {
+          var a = bBy[o.symbol], pr = parseFloat(o.lastPrice);
+          if (a && isFinite(pr)) px[a.id] = { price: pr, chg: parseFloat(o.priceChangePercent) };
+          if (a && isFinite(pr)) pushH(a.id, pr);
+        });
+        src.b.ok = true; src.b.t = Date.now(); src.b.err = ""; src.b.mode = "каждые 3 с (" + BH[i].replace("https://", "") + ")"; render(); drawSpark();
+      })
+      .catch(function (e) {
+        if (i + 1 < BH.length) return bPoll(i + 1);
+        src.b.ok = false; src.b.mode = "ошибка запроса"; src.b.err = String((e && e.message) || e); render();
+      });
+  }
+
+  // ---------- Jupiter (every 5 s) ----------
+  function jPoll() {
+    var jc = COINS.filter(function (c) { return c.src === "j"; });
+    fetch("https://lite-api.jup.ag/price/v3?ids=" + [ANT_MINT].concat(jc.map(function (c) { return c.mint; })).join(","), { signal: tmo(5000) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (o) {
+        var a = o[ANT_MINT];
+        if (a && typeof a.usdPrice === "number") {
+          px.ANT = { price: a.usdPrice, chg: typeof a.priceChange24h === "number" ? a.priceChange24h : null };
+          pushH("ANT", a.usdPrice);
+        }
+        jc.forEach(function (c) {
+          var n = o[c.mint];
+          if (n && typeof n.usdPrice === "number") { px[c.id] = { price: n.usdPrice, chg: typeof n.priceChange24h === "number" ? n.priceChange24h : null }; pushH(c.id, n.usdPrice); }
+        });
+        src.j.ok = true; src.j.t = Date.now(); src.j.err = ""; src.j.mode = "каждые 5 с"; render(); drawSpark();
+      })
+      .catch(function (e) { src.j.ok = false; src.j.mode = "ошибка запроса"; src.j.err = String((e && e.message) || e); render(); });
+  }
+  // ---------- цены через сервер (один быстрый запрос), прямые запросы к биржам — запасной вариант ----------
+  var lastT = { b: 0, j: 0 }, apiFail = 0, direct = 0;
+  function apiPoll() {
+    fetch("api/prices", { cache: "no-store", signal: tmo(4000) })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) {
+        apiFail = 0;
+        ["b", "j"].forEach(function (k) {
+          var x = d[k]; if (!x || !x.t) { src[k].ok = false; src[k].err = (x && x.err) || "нет данных"; return; }
+          if (x.t !== lastT[k]) { lastT[k] = x.t;
+            Object.keys(x.items).forEach(function (id) { var o = x.items[id]; if (H[id]) { px[id] = { price: o.price, chg: o.chg }; pushH(id, o.price); } }); }
+          src[k].ok = true; src[k].t = x.t; src[k].err = ""; src[k].mode = "через сервер, каждые 2 с";
+        });
+        render(); drawSpark();
+      })
+      .catch(function () {
+        apiFail++;
+        if (apiFail >= 2 && Date.now() - direct > 3000) { direct = Date.now(); bPoll(); jPoll(); }
+      });
+  }
+  apiPoll(); setInterval(apiPoll, 2000);
+  setInterval(renderStatus, 1000);
+  render(); drawSpark();
+  pullLots();
+})();
+</script>
+</body></html>
